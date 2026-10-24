@@ -15,18 +15,18 @@ class UserSeeder extends Seeder
     {
         $users = [
             [
-                'name' => 'Cahya Pratama',
+                'name' => 'Cahya',
                 'email' => 'cahya@sicekel.my.id',
                 'password' => Hash::make('sicekel100_'),
             ],
             [
-                'name' => 'Sigit Nugroho',
+                'name' => 'Sigit',
                 'email' => 'sigit@sicekel.my.id',
                 'password' => Hash::make('sicekel100_'),
             ],
             [
-                'name' => 'Arindra Wicaksana',
-                'email' => 'arindra@sicekel.my.id',
+                'name' => 'Bagus',
+                'email' => 'bagus@sicekel.my.id',
                 'password' => Hash::make('sicekel100_'),
             ],
         ];

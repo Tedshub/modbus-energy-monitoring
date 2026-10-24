@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\DeviceStatus;
 use App\Models\PowerMeterReading;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class PowerMeterReadingController extends Controller
 {
@@ -15,9 +17,19 @@ class PowerMeterReadingController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $limit = min((int) $request->query('limit', 50), 200);
+        $limit = min((int) $request->query('limit', 50), 500);
 
-        $readings = PowerMeterReading::query()
+        $query = PowerMeterReading::query();
+
+        if ($request->has('device_name') && filled($request->query('device_name'))) {
+            $query->where('device_name', $request->query('device_name'));
+        }
+
+        if ($request->has('slave_id') && filled($request->query('slave_id'))) {
+            $query->where('slave_id', (int) $request->query('slave_id'));
+        }
+
+        $readings = $query
             ->latest('recorded_at')
             ->latest('id')
             ->paginate($limit);
@@ -40,12 +52,345 @@ class PowerMeterReadingController extends Controller
     public function store(Request $request): JsonResponse
     {
         $payload = $request->all();
+        $formatted = $this->formatReading($payload);
 
-        // Helper to grab key case-insensitively
-        $getVal = function (array $keys) use ($request) {
+        $reading = PowerMeterReading::create([
+            ...$formatted['attributes'],
+            'raw_data' => $payload,
+        ]);
+
+        // Record last successful sync timestamp
+        DeviceStatus::recordSync();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Power meter reading recorded successfully.',
+            'data' => $reading,
+        ], 201);
+    }
+
+    /**
+     * Batch synchronize multiple offline-buffered readings.
+     */
+    public function sync(Request $request): JsonResponse
+    {
+        // Support array directly or wrapped in "readings" / "data"
+        $items = $request->input('readings')
+            ?? $request->input('data')
+            ?? ($request->isJson() && is_array($request->json()->all()) && array_is_list($request->json()->all()) ? $request->json()->all() : null);
+
+        if (empty($items) || ! is_array($items)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No readings payload provided for sync.',
+            ], 422);
+        }
+
+        $created = [];
+
+        DB::transaction(function () use ($items, &$created) {
+            foreach ($items as $item) {
+                if (! is_array($item)) {
+                    continue;
+                }
+
+                $formatted = $this->formatReading($item);
+                $reading = PowerMeterReading::create([
+                    ...$formatted['attributes'],
+                    'raw_data' => $item,
+                ]);
+
+                $created[] = [
+                    'id' => $reading->id,
+                    'timestamp' => $item['timestamp'] ?? $item['Timestamp'] ?? $reading->recorded_at?->format('Y-m-d H:i:s'),
+                    'recorded_at' => $reading->recorded_at?->format('Y-m-d H:i:s'),
+                ];
+            }
+        });
+
+        // Record last sync
+        DeviceStatus::recordSync();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Successfully synchronized ' . count($created) . ' reading(s).',
+            'synced_count' => count($created),
+            'synced_items' => $created,
+        ], 200);
+    }
+
+    /**
+     * Get the latest single power meter reading.
+     */
+    public function latest(Request $request): JsonResponse
+    {
+        $query = PowerMeterReading::query();
+
+        if ($request->has('device_name') && filled($request->query('device_name'))) {
+            $query->where('device_name', $request->query('device_name'));
+        }
+
+        if ($request->has('slave_id') && filled($request->query('slave_id'))) {
+            $query->where('slave_id', (int) $request->query('slave_id'));
+        }
+
+        $reading = $query
+            ->latest('recorded_at')
+            ->latest('id')
+            ->first();
+
+        if (! $reading) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No power meter readings found.',
+                'data' => null,
+            ], 404);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => $reading,
+        ]);
+    }
+
+    /**
+     * Get aggregated average power meter telemetry for charts (Day, Week, Month, Year).
+     */
+    public function analytics(Request $request): JsonResponse
+    {
+        $period = $request->query('period', 'day');
+        if (! in_array($period, ['day', 'week', 'month', 'year'])) {
+            $period = 'day';
+        }
+
+        $panelsMeta = [
+            'ac' => [
+                'name' => 'Panel Distribusi AC',
+                'device_name' => 'Panel Distribusi AC',
+                'slave_id' => 1,
+                'port' => 'COM3',
+                'color' => '#0284c7', // Sky-600
+                'badge' => 'COM Kecil (Beban AC)',
+            ],
+            'lvmdp' => [
+                'name' => 'Panel LVMDP',
+                'device_name' => 'Panel LVMDP',
+                'slave_id' => 2,
+                'port' => 'COM8',
+                'color' => '#6366f1', // Indigo-500
+                'badge' => 'COM Besar (Main Intake)',
+            ],
+        ];
+
+        $now = Carbon::now();
+        $slots = [];
+        $startDate = null;
+        $endDate = $now->copy();
+
+        switch ($period) {
+            case 'day':
+                // 24 Jam Terakhir: Slot per 1 jam
+                $startDate = $now->copy()->subHours(23)->startOfHour();
+                for ($h = 0; $h < 24; $h++) {
+                    $slotStart = $startDate->copy()->addHours($h);
+                    $key = $slotStart->format('Y-m-d H:00');
+                    $slots[$key] = [
+                        'label' => $slotStart->format('H:00'),
+                        'full_label' => $slotStart->format('d M, H:00') . ' - ' . $slotStart->copy()->addHour()->format('H:00'),
+                        'start' => $slotStart,
+                        'end' => $slotStart->copy()->endOfHour(),
+                    ];
+                }
+                $periodTitle = 'Data Rata-Rata Per Jam (24 Jam Terakhir)';
+                break;
+
+            case 'week':
+                // 7 Hari Terakhir: Slot per hari
+                $startDate = $now->copy()->subDays(6)->startOfDay();
+                for ($d = 0; $d < 7; $d++) {
+                    $slotStart = $startDate->copy()->addDays($d);
+                    $key = $slotStart->format('Y-m-d');
+                    $slots[$key] = [
+                        'label' => $slotStart->translatedFormat('D, d M'),
+                        'full_label' => $slotStart->translatedFormat('l, d F Y'),
+                        'start' => $slotStart,
+                        'end' => $slotStart->copy()->endOfDay(),
+                    ];
+                }
+                $periodTitle = 'Data Rata-Rata Per Hari (7 Hari Terakhir)';
+                break;
+
+            case 'month':
+                // 30 Hari Terakhir: Slot per hari
+                $startDate = $now->copy()->subDays(29)->startOfDay();
+                for ($d = 0; $d < 30; $d++) {
+                    $slotStart = $startDate->copy()->addDays($d);
+                    $key = $slotStart->format('Y-m-d');
+                    $slots[$key] = [
+                        'label' => $slotStart->format('d M'),
+                        'full_label' => $slotStart->translatedFormat('l, d F Y'),
+                        'start' => $slotStart,
+                        'end' => $slotStart->copy()->endOfDay(),
+                    ];
+                }
+                $periodTitle = 'Data Rata-Rata Per Hari (30 Hari Terakhir)';
+                break;
+
+            case 'year':
+                // 12 Bulan Terakhir: Slot per bulan
+                $startDate = $now->copy()->subMonths(11)->startOfMonth();
+                for ($m = 0; $m < 12; $m++) {
+                    $slotStart = $startDate->copy()->addMonths($m);
+                    $key = $slotStart->format('Y-m');
+                    $slots[$key] = [
+                        'label' => $slotStart->translatedFormat('M Y'),
+                        'full_label' => $slotStart->translatedFormat('F Y'),
+                        'start' => $slotStart,
+                        'end' => $slotStart->copy()->endOfMonth(),
+                    ];
+                }
+                $periodTitle = 'Data Rata-Rata Per Bulan (12 Bulan Terakhir)';
+                break;
+        }
+
+        $resultPanels = [];
+
+        foreach ($panelsMeta as $panelKey => $meta) {
+            $readings = PowerMeterReading::query()
+                ->where('device_name', $meta['device_name'])
+                ->whereBetween('recorded_at', [$startDate, $endDate])
+                ->get([
+                    'id',
+                    'v_r', 'v_s', 'v_t',
+                    'a_r', 'a_s', 'a_t',
+                    'kw_r', 'kw_s', 'kw_t', 'kw_total',
+                    'kva_total', 'kvar_total', 'pf_total', 'freq',
+                    'recorded_at',
+                ]);
+
+            $labels = [];
+            $fullLabels = [];
+            $avgKwSeries = [];
+            $avgVSeries = [];
+            $avgASeries = [];
+            $avgPfSeries = [];
+            $countsSeries = [];
+
+            $slotBuckets = [];
+            foreach ($slots as $k => $slotInfo) {
+                $slotBuckets[$k] = [];
+            }
+
+            foreach ($readings as $reading) {
+                if (! $reading->recorded_at) {
+                    continue;
+                }
+                $rec = Carbon::parse($reading->recorded_at);
+
+                switch ($period) {
+                    case 'day':
+                        $k = $rec->format('Y-m-d H:00');
+                        break;
+                    case 'week':
+                    case 'month':
+                        $k = $rec->format('Y-m-d');
+                        break;
+                    case 'year':
+                        $k = $rec->format('Y-m');
+                        break;
+                }
+
+                if (isset($slotBuckets[$k])) {
+                    $slotBuckets[$k][] = $reading;
+                }
+            }
+
+            foreach ($slots as $k => $slotInfo) {
+                $labels[] = $slotInfo['label'];
+                $fullLabels[] = $slotInfo['full_label'];
+                $items = $slotBuckets[$k];
+                $count = count($items);
+                $countsSeries[] = $count;
+
+                if ($count > 0) {
+                    $sumKw = 0;
+                    $sumV = 0;
+                    $sumA = 0;
+                    $sumPf = 0;
+
+                    foreach ($items as $item) {
+                        $sumKw += (float) ($item->kw_total ?? 0);
+                        $avgVItem = (($item->v_r ?? 0) + ($item->v_s ?? 0) + ($item->v_t ?? 0)) / 3;
+                        $sumV += $avgVItem;
+                        $avgAItem = (($item->a_r ?? 0) + ($item->a_s ?? 0) + ($item->a_t ?? 0)) / 3;
+                        $sumA += $avgAItem;
+                        $sumPf += (float) ($item->pf_total ?? 0);
+                    }
+
+                    $avgKwSeries[] = round($sumKw / $count, 3);
+                    $avgVSeries[] = round($sumV / $count, 2);
+                    $avgASeries[] = round($sumA / $count, 3);
+                    $avgPfSeries[] = round($sumPf / $count, 3);
+                } else {
+                    $avgKwSeries[] = null;
+                    $avgVSeries[] = null;
+                    $avgASeries[] = null;
+                    $avgPfSeries[] = null;
+                }
+            }
+
+            $nonNullKw = array_values(array_filter($avgKwSeries, fn ($val) => $val !== null));
+            $nonNullV = array_values(array_filter($avgVSeries, fn ($val) => $val !== null));
+            $nonNullA = array_values(array_filter($avgASeries, fn ($val) => $val !== null));
+            $nonNullPf = array_values(array_filter($avgPfSeries, fn ($val) => $val !== null));
+
+            $overallAvgKw = count($nonNullKw) > 0 ? round(array_sum($nonNullKw) / count($nonNullKw), 3) : 0;
+            $maxKw = count($nonNullKw) > 0 ? round(max($nonNullKw), 3) : 0;
+            $minKw = count($nonNullKw) > 0 ? round(min($nonNullKw), 3) : 0;
+            $overallAvgV = count($nonNullV) > 0 ? round(array_sum($nonNullV) / count($nonNullV), 2) : 0;
+            $overallAvgA = count($nonNullA) > 0 ? round(array_sum($nonNullA) / count($nonNullA), 3) : 0;
+            $overallAvgPf = count($nonNullPf) > 0 ? round(array_sum($nonNullPf) / count($nonNullPf), 3) : 0;
+
+            $resultPanels[$panelKey] = [
+                'meta' => $meta,
+                'labels' => $labels,
+                'full_labels' => $fullLabels,
+                'series' => [
+                    'kw' => $avgKwSeries,
+                    'voltage' => $avgVSeries,
+                    'current' => $avgASeries,
+                    'pf' => $avgPfSeries,
+                    'counts' => $countsSeries,
+                ],
+                'summary' => [
+                    'avg_kw' => $overallAvgKw,
+                    'max_kw' => $maxKw,
+                    'min_kw' => $minKw,
+                    'avg_voltage' => $overallAvgV,
+                    'avg_current' => $overallAvgA,
+                    'avg_pf' => $overallAvgPf,
+                    'total_readings' => $readings->count(),
+                ],
+            ];
+        }
+
+        return response()->json([
+            'success' => true,
+            'period' => $period,
+            'period_title' => $periodTitle,
+            'panels' => $resultPanels,
+        ]);
+    }
+
+    /**
+     * Normalize, validate, and format reading payload.
+     */
+    private function formatReading(array $payload): array
+    {
+        $getVal = function (array $keys) use ($payload) {
             foreach ($keys as $k) {
-                if ($request->has($k) && $request->input($k) !== null && $request->input($k) !== '') {
-                    return $request->input($k);
+                if (array_key_exists($k, $payload) && $payload[$k] !== null && $payload[$k] !== '') {
+                    return $payload[$k];
                 }
             }
 
@@ -91,11 +436,9 @@ class PowerMeterReadingController extends Controller
             'device_name' => $getVal(['device_name', 'device', 'Device']) ?? 'FORT FCN300-3E4Y',
             'slave_id' => $getVal(['slave_id', 'slave', 'Slave_ID']) ?? 1,
             'port' => $getVal(['port', 'Port']),
-            'raw_data' => $payload,
             'recorded_at' => $recordedAt,
         ];
 
-        // Validasi numeric untuk kolom telemetry
         $validated = validator($formatted, [
             'v_r' => 'nullable|numeric',
             'v_s' => 'nullable|numeric',
@@ -126,39 +469,8 @@ class PowerMeterReadingController extends Controller
             'recorded_at' => 'nullable|date',
         ])->validate();
 
-        $reading = PowerMeterReading::create([
-            ...$validated,
-            'raw_data' => $formatted['raw_data'],
-        ]);
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Power meter reading recorded successfully.',
-            'data' => $reading,
-        ], 201);
-    }
-
-    /**
-     * Get the latest single power meter reading.
-     */
-    public function latest(): JsonResponse
-    {
-        $reading = PowerMeterReading::query()
-            ->latest('recorded_at')
-            ->latest('id')
-            ->first();
-
-        if (! $reading) {
-            return response()->json([
-                'success' => false,
-                'message' => 'No power meter readings found.',
-                'data' => null,
-            ], 404);
-        }
-
-        return response()->json([
-            'success' => true,
-            'data' => $reading,
-        ]);
+        return [
+            'attributes' => $validated,
+        ];
     }
 }

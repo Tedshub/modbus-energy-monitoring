@@ -102,4 +102,36 @@ class PowerMeterReadingTest extends TestCase
                 ],
             ]);
     }
+
+    public function test_can_filter_readings_by_device_name_and_slave_id(): void
+    {
+        PowerMeterReading::create([
+            'device_name' => 'Power Meter 1',
+            'slave_id' => 1,
+            'v_r' => 220.0,
+            'recorded_at' => now()->subMinutes(2),
+        ]);
+
+        PowerMeterReading::create([
+            'device_name' => 'Power Meter 2',
+            'slave_id' => 2,
+            'v_r' => 228.0,
+            'recorded_at' => now()->subMinute(),
+        ]);
+
+        // Test filter index
+        $resMeter1 = $this->getJson('/api/power-meter-readings?device_name=Power Meter 1');
+        $resMeter1->assertStatus(200)->assertJsonCount(1, 'data');
+        $this->assertEquals('Power Meter 1', $resMeter1->json('data.0.device_name'));
+
+        // Test filter latest
+        $resLatestMeter1 = $this->getJson('/api/power-meter-readings/latest?device_name=Power Meter 1');
+        $resLatestMeter1->assertStatus(200);
+        $this->assertEquals(220.0, $resLatestMeter1->json('data.v_r'));
+
+        $resLatestMeter2 = $this->getJson('/api/power-meter-readings/latest?slave_id=2');
+        $resLatestMeter2->assertStatus(200);
+        $this->assertEquals(228.0, $resLatestMeter2->json('data.v_r'));
+    }
 }
+

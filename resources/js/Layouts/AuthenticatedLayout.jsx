@@ -30,6 +30,12 @@ export default function AuthenticatedLayout({ header, children }) {
                                 >
                                     Dashboard
                                 </NavLink>
+                                <NavLink
+                                    href={route('row-data')}
+                                    active={route().current('row-data')}
+                                >
+                                    Row Data
+                                </NavLink>
                             </div>
                         </div>
 
@@ -133,6 +139,12 @@ export default function AuthenticatedLayout({ header, children }) {
                             active={route().current('dashboard')}
                         >
                             Dashboard
+                        </ResponsiveNavLink>
+                        <ResponsiveNavLink
+                            href={route('row-data')}
+                            active={route().current('row-data')}
+                        >
+                            Row Data
                         </ResponsiveNavLink>
                     </div>
 

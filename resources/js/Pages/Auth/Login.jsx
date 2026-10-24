@@ -117,6 +117,8 @@ export default function Login({ status, canResetPassword }) {
                     </PrimaryButton>
                 </div>
 
+                {/* Fitur registrasi dinonaktifkan: Akun dibuat melalui seeder / admin */}
+                {/* 
                 <div className="mt-6 border-t border-slate-100 pt-4 text-center">
                     <p className="text-xs text-slate-500">
                         Belum memiliki akun operator?{' '}
@@ -126,6 +128,12 @@ export default function Login({ status, canResetPassword }) {
                         >
                             Daftar akun baru
                         </Link>
+                    </p>
+                </div>
+                */}
+                <div className="mt-6 border-t border-slate-100 pt-4 text-center">
+                    <p className="text-xs text-slate-400">
+                        Akun operator telah disiapkan oleh administrator sistem.
                     </p>
                 </div>
             </form>
