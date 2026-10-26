@@ -5,7 +5,11 @@ import ResponsiveNavLink from '@/Components/ResponsiveNavLink';
 import { Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
-export default function AuthenticatedLayout({ header, children }) {
+export default function AuthenticatedLayout({
+    header,
+    stickyHeader = false,
+    children,
+}) {
     const user = usePage().props.auth.user;
 
     const [showingNavigationDropdown, setShowingNavigationDropdown] =
@@ -175,8 +179,18 @@ export default function AuthenticatedLayout({ header, children }) {
             </nav>
 
             {header && (
-                <header className="bg-white shadow">
-                    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+                <header
+                    className={`bg-white shadow transition-all ${
+                        stickyHeader
+                            ? 'sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs'
+                            : ''
+                    }`}
+                >
+                    <div
+                        className={`mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 ${
+                            stickyHeader ? 'py-3.5 sm:py-5' : 'py-6'
+                        }`}
+                    >
                         {header}
                     </div>
                 </header>

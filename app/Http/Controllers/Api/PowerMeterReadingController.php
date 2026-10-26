@@ -71,6 +71,10 @@ class PowerMeterReadingController extends Controller
 
     /**
      * Batch synchronize multiple offline-buffered readings.
+     *
+     * Menggunakan logika "skip jika sudah ada" berdasarkan kombinasi unik
+     * (device_name, slave_id, recorded_at) untuk mencegah duplikasi data
+     * saat sync diulang (misalnya karena gagal di tengah jalan atau race condition).
      */
     public function sync(Request $request): JsonResponse
     {
@@ -86,23 +90,38 @@ class PowerMeterReadingController extends Controller
             ], 422);
         }
 
-        $created = [];
+        $created  = [];
+        $skipped  = 0;
 
-        DB::transaction(function () use ($items, &$created) {
+        DB::transaction(function () use ($items, &$created, &$skipped) {
             foreach ($items as $item) {
                 if (! is_array($item)) {
                     continue;
                 }
 
                 $formatted = $this->formatReading($item);
+                $attrs     = $formatted['attributes'];
+
+                // Cek apakah kombinasi (device_name + slave_id + recorded_at) sudah ada.
+                // Jika sudah ada → lewati (skip) untuk mencegah duplikasi.
+                $exists = PowerMeterReading::where('device_name', $attrs['device_name'])
+                    ->where('slave_id', $attrs['slave_id'])
+                    ->where('recorded_at', $attrs['recorded_at'])
+                    ->exists();
+
+                if ($exists) {
+                    $skipped++;
+                    continue;
+                }
+
                 $reading = PowerMeterReading::create([
-                    ...$formatted['attributes'],
+                    ...$attrs,
                     'raw_data' => $item,
                 ]);
 
                 $created[] = [
-                    'id' => $reading->id,
-                    'timestamp' => $item['timestamp'] ?? $item['Timestamp'] ?? $reading->recorded_at?->format('Y-m-d H:i:s'),
+                    'id'          => $reading->id,
+                    'timestamp'   => $item['timestamp'] ?? $item['Timestamp'] ?? $reading->recorded_at?->format('Y-m-d H:i:s'),
                     'recorded_at' => $reading->recorded_at?->format('Y-m-d H:i:s'),
                 ];
             }
@@ -112,12 +131,14 @@ class PowerMeterReadingController extends Controller
         DeviceStatus::recordSync();
 
         return response()->json([
-            'success' => true,
-            'message' => 'Successfully synchronized ' . count($created) . ' reading(s).',
-            'synced_count' => count($created),
-            'synced_items' => $created,
+            'success'       => true,
+            'message'       => 'Successfully synchronized ' . count($created) . ' reading(s).' . ($skipped > 0 ? " ({$skipped} duplicate(s) skipped)" : ''),
+            'synced_count'  => count($created),
+            'skipped_count' => $skipped,
+            'synced_items'  => $created,
         ], 200);
     }
+
 
     /**
      * Get the latest single power meter reading.

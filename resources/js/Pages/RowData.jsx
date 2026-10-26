@@ -28,19 +28,18 @@ const fmt = (val, decimals = 3) => {
     return isNaN(num) ? '—' : num.toFixed(decimals);
 };
 
-// Date formatter
+// Date formatter: menampilkan waktu aktual sesuai database/sensor tanpa tergeser timezone browser
 const fmtDate = (dateStr) => {
     if (!dateStr) return '—';
     try {
-        const d = new Date(dateStr);
-        return d.toLocaleString('id-ID', {
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-        });
+        // Hapus penanda 'T', milidetik, dan 'Z' (UTC Zulu) agar timestamp lokal database tidak ditambah/dikurang timezone
+        const s = String(dateStr).replace('T', ' ').replace(/\..*$/, '').replace(/Z$/, '').trim();
+        const parts = s.match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2}):(\d{2})$/);
+        if (parts) {
+            const [, y, m, d, hh, mm, ss] = parts;
+            return `${d}/${m}/${y}, ${hh}.${mm}.${ss}`;
+        }
+        return s;
     } catch {
         return dateStr;
     }
@@ -358,7 +357,7 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
                             Halaman <strong>{paginator.current_page}</strong> dari <strong>{paginator.last_page}</strong> ({paginator.total} total baris)
                         </div>
 
-                        <div className="flex items-center gap-1">
+                        <div className="flex flex-wrap items-center justify-center gap-1">
                             {paginator.links?.map((link, idx) => {
                                 const isPrev = link.label.includes('Previous') || link.label.includes('&laquo;');
                                 const isNext = link.label.includes('Next') || link.label.includes('&raquo;');
@@ -400,6 +399,7 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
 
     return (
         <AuthenticatedLayout
+            stickyHeader
             header={
                 <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                     <div>
@@ -440,72 +440,75 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
 
                     {/* CONTROL BAR: Slider Button, Limit Options, Sort, & Search */}
-                    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
-                        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs space-y-4 sm:p-5">
+                        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                             {/* SLIDER BUTTON: Pemisah Tampilan Tabel AC vs LVMDP */}
-                            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                                <span className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                                <span className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5 shrink-0">
                                     <Sliders className="h-3.5 w-3.5 text-slate-500" />
-                                    <span>Pilih Panel (Slider):</span>
+                                    <span>Panel:</span>
                                 </span>
 
-                                <div className="relative inline-flex items-center rounded-2xl bg-slate-100 p-1.5 shadow-inner border border-slate-200/80">
-                                    {/* Slider Highlight Indicator */}
-                                    <div
-                                        className={`absolute h-[calc(100%-12px)] top-1.5 transition-all duration-300 ease-out rounded-xl shadow-xs ${
-                                            activePanel === 'ac'
-                                                ? 'left-1.5 w-[190px] bg-sky-600'
-                                                : activePanel === 'lvmdp'
-                                                ? 'left-[196px] w-[180px] bg-indigo-600'
-                                                : 'left-[380px] w-[160px] bg-slate-900'
-                                        }`}
-                                    />
+                                {/* Slider — scrollable on small screens */}
+                                <div className="overflow-x-auto pb-0.5">
+                                    <div className="relative inline-flex items-stretch rounded-2xl bg-slate-100 p-1.5 shadow-inner border border-slate-200/80 min-w-max">
+                                        {/* Slider Highlight */}
+                                        <div
+                                            className={`absolute inset-y-1.5 transition-all duration-300 ease-out rounded-xl shadow-xs ${
+                                                activePanel === 'ac'
+                                                    ? 'left-1.5 w-[calc(33.33%-6px)] bg-sky-600'
+                                                    : activePanel === 'lvmdp'
+                                                    ? 'left-[calc(33.33%+1px)] w-[calc(33.33%-2px)] bg-indigo-600'
+                                                    : 'left-[calc(66.66%+2px)] w-[calc(33.33%-8px)] bg-slate-900'
+                                            }`}
+                                        />
 
-                                    {/* Tab 1: Panel AC */}
-                                    <button
-                                        type="button"
-                                        onClick={() => handlePanelChange('ac')}
-                                        className={`relative z-10 flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors duration-200 w-[190px] ${
-                                            activePanel === 'ac' ? 'text-white' : 'text-slate-600 hover:text-slate-900'
-                                        }`}
-                                    >
-                                        <Snowflake className="h-3.5 w-3.5" />
-                                        <span>Panel AC (COM3)</span>
-                                        <span className={`rounded-full px-1.5 py-0.2 text-[10px] font-extrabold ${
-                                            activePanel === 'ac' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
-                                        }`}>
-                                            {counts?.ac || 0}
-                                        </span>
-                                    </button>
+                                        {/* Tab 1: Panel AC */}
+                                        <button
+                                            type="button"
+                                            onClick={() => handlePanelChange('ac')}
+                                            className={`relative z-10 flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-colors duration-200 flex-1 min-w-[130px] sm:min-w-[155px] ${
+                                                activePanel === 'ac' ? 'text-white' : 'text-slate-600 hover:text-slate-900'
+                                            }`}
+                                        >
+                                            <Snowflake className="h-3.5 w-3.5 shrink-0" />
+                                            <span>Panel AC (COM3)</span>
+                                            <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold shrink-0 ${
+                                                activePanel === 'ac' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
+                                            }`}>
+                                                {counts?.ac || 0}
+                                            </span>
+                                        </button>
 
-                                    {/* Tab 2: Panel LVMDP */}
-                                    <button
-                                        type="button"
-                                        onClick={() => handlePanelChange('lvmdp')}
-                                        className={`relative z-10 flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors duration-200 w-[180px] ${
-                                            activePanel === 'lvmdp' ? 'text-white' : 'text-slate-600 hover:text-slate-900'
-                                        }`}
-                                    >
-                                        <Factory className="h-3.5 w-3.5" />
-                                        <span>Panel LVMDP (COM8)</span>
-                                        <span className={`rounded-full px-1.5 py-0.2 text-[10px] font-extrabold ${
-                                            activePanel === 'lvmdp' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
-                                        }`}>
-                                            {counts?.lvmdp || 0}
-                                        </span>
-                                    </button>
+                                        {/* Tab 2: Panel LVMDP */}
+                                        <button
+                                            type="button"
+                                            onClick={() => handlePanelChange('lvmdp')}
+                                            className={`relative z-10 flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-colors duration-200 flex-1 min-w-[130px] sm:min-w-[155px] ${
+                                                activePanel === 'lvmdp' ? 'text-white' : 'text-slate-600 hover:text-slate-900'
+                                            }`}
+                                        >
+                                            <Factory className="h-3.5 w-3.5 shrink-0" />
+                                            <span>Panel LVMDP</span>
+                                            <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold shrink-0 ${
+                                                activePanel === 'lvmdp' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
+                                            }`}>
+                                                {counts?.lvmdp || 0}
+                                            </span>
+                                        </button>
 
-                                    {/* Tab 3: Tampilkan Kedua Tabel Sekaligus */}
-                                    <button
-                                        type="button"
-                                        onClick={() => handlePanelChange('both')}
-                                        className={`relative z-10 flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-colors duration-200 w-[160px] ${
-                                            activePanel === 'both' ? 'text-white' : 'text-slate-600 hover:text-slate-900'
-                                        }`}
-                                    >
-                                        <Layers className="h-3.5 w-3.5" />
-                                        <span>Kedua Tabel</span>
-                                    </button>
+                                        {/* Tab 3: Kedua Tabel */}
+                                        <button
+                                            type="button"
+                                            onClick={() => handlePanelChange('both')}
+                                            className={`relative z-10 flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-colors duration-200 flex-1 min-w-[110px] ${
+                                                activePanel === 'both' ? 'text-white' : 'text-slate-600 hover:text-slate-900'
+                                            }`}
+                                        >
+                                            <Layers className="h-3.5 w-3.5 shrink-0" />
+                                            <span>Keduanya</span>
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
 
@@ -544,10 +547,10 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
                         </div>
 
                         {/* ROW COUNT SELECTOR (25, 50, 100, 500) & SEARCH */}
-                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-t border-slate-100 pt-4">
-                            {/* Pilihan Limit Data per Halaman: 25, 50, 100, 500 */}
-                            <div className="flex items-center gap-2 text-xs font-semibold">
-                                <span className="text-slate-400 uppercase tracking-wider text-[11px]">Tampilkan Baris:</span>
+                        <div className="flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                            {/* Pilihan Limit Data per Halaman */}
+                            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                                <span className="text-slate-400 uppercase tracking-wider text-[11px]">Baris:</span>
                                 <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200/70">
                                     {[25, 50, 100, 500].map((num) => (
                                         <button
@@ -564,11 +567,11 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
                                         </button>
                                     ))}
                                 </div>
-                                <span className="text-slate-400 text-xs">baris per halaman</span>
+                                <span className="text-slate-400 text-xs hidden sm:inline">per halaman</span>
                             </div>
 
                             {/* Search Form */}
-                            <form onSubmit={handleSearchSubmit} className="relative max-w-xs w-full">
+                            <form onSubmit={handleSearchSubmit} className="relative w-full sm:max-w-xs">
                                 <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                                 <input
                                     type="text"
@@ -628,8 +631,8 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
 
                     {/* MODAL POPUP: INSPECT RAW DATA (JSON) */}
                     {selectedRawJson && (
-                        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
-                            <div className="relative w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl border border-slate-200">
+                        <div className="fixed inset-0 z-50 flex items-end justify-center p-0 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200 sm:items-center sm:p-4">
+                            <div className="relative w-full max-w-2xl overflow-hidden rounded-t-2xl bg-white shadow-2xl border border-slate-200 sm:rounded-2xl">
                                 {/* Modal Header */}
                                 <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-6 py-4">
                                     <div>
