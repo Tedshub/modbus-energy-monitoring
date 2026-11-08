@@ -19,6 +19,10 @@ import {
     Layers,
     Info,
     Database,
+    Download,
+    FileSpreadsheet,
+    FileText,
+    Calendar,
 } from 'lucide-react';
 
 // Format helper
@@ -53,6 +57,97 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
     const [selectedRawJson, setSelectedRawJson] = useState(null);
     const [copied, setCopied] = useState(false);
     const [isRefreshing, setIsRefreshing] = useState(false);
+
+    // Export Modal States
+    const getTodayYmd = () => {
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    };
+
+    const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+    const [exportPanel, setExportPanel] = useState(filters?.panel || 'both');
+    const [exportFormat, setExportFormat] = useState('excel'); // 'excel' or 'pdf'
+    const [exportStartDate, setExportStartDate] = useState(getTodayYmd());
+    const [exportEndDate, setExportEndDate] = useState(getTodayYmd());
+    const [activeDatePreset, setActiveDatePreset] = useState('today');
+    const [isExporting, setIsExporting] = useState(false);
+
+    // Quick Date Presets for Export
+    const applyDatePreset = (preset) => {
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        const toYMD = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+        setActiveDatePreset(preset);
+
+        if (preset === 'today') {
+            const todayStr = toYMD(now);
+            setExportStartDate(todayStr);
+            setExportEndDate(todayStr);
+        } else if (preset === '7days') {
+            const past = new Date();
+            past.setDate(past.getDate() - 7);
+            setExportStartDate(toYMD(past));
+            setExportEndDate(toYMD(now));
+        } else if (preset === '30days') {
+            const past = new Date();
+            past.setDate(past.getDate() - 30);
+            setExportStartDate(toYMD(past));
+            setExportEndDate(toYMD(now));
+        } else if (preset === 'thisMonth') {
+            const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+            setExportStartDate(toYMD(startOfMonth));
+            setExportEndDate(toYMD(now));
+        }
+    };
+
+    // Dynamic filename based on panel, date range, and format
+    const previewFilename = useMemo(() => {
+        const panelLabel = exportPanel === 'ac' ? 'Panel_AC' : (exportPanel === 'lvmdp' ? 'Panel_LVMDP' : 'Kedua_Panel');
+        const ext = exportFormat === 'excel' ? 'xlsx' : 'pdf';
+        let rangeLabel = '';
+        if (exportStartDate && exportEndDate) {
+            rangeLabel = exportStartDate === exportEndDate ? exportStartDate : `${exportStartDate}_sd_${exportEndDate}`;
+        } else if (exportStartDate) {
+            rangeLabel = `Mulai_${exportStartDate}`;
+        } else if (exportEndDate) {
+            rangeLabel = `Sampai_${exportEndDate}`;
+        } else {
+            rangeLabel = 'Periode_Laporan';
+        }
+        return `Laporan_Telemetri_${panelLabel}_${rangeLabel}.${ext}`;
+    }, [exportPanel, exportStartDate, exportEndDate, exportFormat]);
+
+    // Download Report Trigger Handler
+    const handleDownloadReport = () => {
+        if (!exportStartDate || !exportEndDate) {
+            return;
+        }
+
+        setIsExporting(true);
+        const query = new URLSearchParams({
+            panel: exportPanel,
+            format: exportFormat,
+            start_date: exportStartDate,
+            end_date: exportEndDate,
+        });
+
+        const exportUrl = `${route('row-data.export')}?${query.toString()}`;
+
+        // Create invisible anchor to trigger direct file download
+        const link = document.createElement('a');
+        link.href = exportUrl;
+        link.setAttribute('download', previewFilename);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        setTimeout(() => {
+            setIsExporting(false);
+            setIsExportModalOpen(false);
+        }, 1200);
+    };
 
     // Filter/pagination reload handler
     const applyFilters = (newParams) => {
@@ -408,7 +503,7 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
                             <span>&bull;</span>
                             <span className="text-slate-400">Modbus RTU / RS-485</span>
                         </div>
-                        <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+                        <h2 className="mt-1 text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-slate-900">
                             Row Data Pembacaan Power Meter
                         </h2>
                         <p className="mt-0.5 text-xs text-slate-500">
@@ -416,19 +511,20 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
                         </p>
                     </div>
 
-                    {/* Quick Stats Badges */}
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                        <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 shadow-xs">
-                            <span className="text-slate-400">Total Basis Data: </span>
-                            <strong className="text-slate-900 font-bold">{counts?.total || 0} baris</strong>
+                    {/* Quick Stats Badges — responsive grid on mobile, flex on desktop */}
+                    <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-2 text-xs">
+                        <div className="rounded-xl border border-slate-200 bg-white px-2.5 sm:px-3.5 py-2 text-center sm:text-left shadow-xs">
+                            <span className="block sm:inline text-slate-400 text-[10px] sm:text-xs">Basis Data: </span>
+                            <strong className="text-slate-900 font-bold block sm:inline text-xs sm:text-sm">{counts?.total || 0}</strong>
+                            <span className="text-slate-400 text-[10px] sm:hidden"> baris</span>
                         </div>
-                        <div className="rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2 text-sky-800 shadow-xs">
-                            <span>AC: </span>
-                            <strong className="font-bold">{counts?.ac || 0}</strong>
+                        <div className="rounded-xl border border-sky-200 bg-sky-50 px-2.5 sm:px-3.5 py-2 text-sky-800 text-center sm:text-left shadow-xs">
+                            <span className="block sm:inline text-[10px] sm:text-xs">AC: </span>
+                            <strong className="font-bold block sm:inline text-xs sm:text-sm">{counts?.ac || 0}</strong>
                         </div>
-                        <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-indigo-800 shadow-xs">
-                            <span>LVMDP: </span>
-                            <strong className="font-bold">{counts?.lvmdp || 0}</strong>
+                        <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-2.5 sm:px-3.5 py-2 text-indigo-800 text-center sm:text-left shadow-xs">
+                            <span className="block sm:inline text-[10px] sm:text-xs">LVMDP: </span>
+                            <strong className="font-bold block sm:inline text-xs sm:text-sm">{counts?.lvmdp || 0}</strong>
                         </div>
                     </div>
                 </div>
@@ -436,22 +532,22 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
         >
             <Head title="Row Data Power Meter — SICEKEL" />
 
-            <div className="py-8 bg-slate-50/70 min-h-screen">
-                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
+            <div className="py-5 sm:py-8 bg-slate-50/70 min-h-screen">
+                <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 space-y-5 sm:space-y-6">
 
                     {/* CONTROL BAR: Slider Button, Limit Options, Sort, & Search */}
-                    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs space-y-4 sm:p-5">
-                        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-5 shadow-xs space-y-4">
+                        <div className="flex flex-col gap-3.5 xl:flex-row xl:items-center xl:justify-between">
                             {/* SLIDER BUTTON: Pemisah Tampilan Tabel AC vs LVMDP */}
-                            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                            <div className="flex flex-col gap-2 sm:flex-row sm:items-center w-full xl:w-auto">
                                 <span className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5 shrink-0">
                                     <Sliders className="h-3.5 w-3.5 text-slate-500" />
                                     <span>Panel:</span>
                                 </span>
 
-                                {/* Slider — scrollable on small screens */}
-                                <div className="overflow-x-auto pb-0.5">
-                                    <div className="relative inline-flex items-stretch rounded-2xl bg-slate-100 p-1.5 shadow-inner border border-slate-200/80 min-w-max">
+                                {/* Slider — responsive width & smooth touch scroll */}
+                                <div className="w-full sm:w-auto overflow-x-auto pb-0.5">
+                                    <div className="relative inline-flex w-full sm:w-auto items-stretch rounded-2xl bg-slate-100 p-1.5 shadow-inner border border-slate-200/80 min-w-full sm:min-w-max">
                                         {/* Slider Highlight */}
                                         <div
                                             className={`absolute inset-y-1.5 transition-all duration-300 ease-out rounded-xl shadow-xs ${
@@ -467,12 +563,12 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
                                         <button
                                             type="button"
                                             onClick={() => handlePanelChange('ac')}
-                                            className={`relative z-10 flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-colors duration-200 flex-1 min-w-[130px] sm:min-w-[155px] ${
+                                            className={`relative z-10 flex items-center justify-center gap-1 sm:gap-1.5 rounded-xl px-2.5 sm:px-3.5 py-2 text-xs font-bold transition-colors duration-200 flex-1 sm:min-w-[145px] ${
                                                 activePanel === 'ac' ? 'text-white' : 'text-slate-600 hover:text-slate-900'
                                             }`}
                                         >
                                             <Snowflake className="h-3.5 w-3.5 shrink-0" />
-                                            <span>Panel AC (COM3)</span>
+                                            <span className="truncate">Panel AC</span>
                                             <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold shrink-0 ${
                                                 activePanel === 'ac' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
                                             }`}>
@@ -484,12 +580,12 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
                                         <button
                                             type="button"
                                             onClick={() => handlePanelChange('lvmdp')}
-                                            className={`relative z-10 flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-colors duration-200 flex-1 min-w-[130px] sm:min-w-[155px] ${
+                                            className={`relative z-10 flex items-center justify-center gap-1 sm:gap-1.5 rounded-xl px-2.5 sm:px-3.5 py-2 text-xs font-bold transition-colors duration-200 flex-1 sm:min-w-[145px] ${
                                                 activePanel === 'lvmdp' ? 'text-white' : 'text-slate-600 hover:text-slate-900'
                                             }`}
                                         >
                                             <Factory className="h-3.5 w-3.5 shrink-0" />
-                                            <span>Panel LVMDP</span>
+                                            <span className="truncate">LVMDP</span>
                                             <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold shrink-0 ${
                                                 activePanel === 'lvmdp' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
                                             }`}>
@@ -501,63 +597,72 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
                                         <button
                                             type="button"
                                             onClick={() => handlePanelChange('both')}
-                                            className={`relative z-10 flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-colors duration-200 flex-1 min-w-[110px] ${
+                                            className={`relative z-10 flex items-center justify-center gap-1 sm:gap-1.5 rounded-xl px-2.5 sm:px-3.5 py-2 text-xs font-bold transition-colors duration-200 flex-1 sm:min-w-[105px] ${
                                                 activePanel === 'both' ? 'text-white' : 'text-slate-600 hover:text-slate-900'
                                             }`}
                                         >
                                             <Layers className="h-3.5 w-3.5 shrink-0" />
-                                            <span>Keduanya</span>
+                                            <span className="truncate">Keduanya</span>
                                         </button>
                                     </div>
                                 </div>
                             </div>
 
-                            {/* SORT BY DATA TERBARU TOGGLE */}
-                            <div className="flex items-center gap-2">
+                            {/* RIGHT ACTION CONTROLS: Sort, Refresh, & Download Report */}
+                            <div className="flex flex-wrap items-center gap-2 w-full xl:w-auto">
                                 <button
                                     type="button"
                                     onClick={handleToggleSort}
-                                    className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition shadow-xs ${
+                                    className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition shadow-xs flex-1 sm:flex-initial ${
                                         sort === 'desc'
                                             ? 'border-sky-300 bg-sky-50 text-sky-800'
                                             : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                                     }`}
-                                    title="Klik untuk mengubah urutan antara Terbaru (Terbaru ke Terlama) atau Terlama"
+                                    title="Klik untuk mengubah urutan antara Terbaru atau Terlama"
                                 >
                                     {sort === 'desc' ? (
-                                        <ArrowDownWideNarrow className="h-4 w-4 text-sky-600" />
+                                        <ArrowDownWideNarrow className="h-4 w-4 text-sky-600 shrink-0" />
                                     ) : (
-                                        <ArrowUpNarrowWide className="h-4 w-4 text-slate-500" />
+                                        <ArrowUpNarrowWide className="h-4 w-4 text-slate-500 shrink-0" />
                                     )}
-                                    <span>
-                                        Urutan: <strong>{sort === 'desc' ? 'Data Terbaru' : 'Data Terlama'}</strong>
-                                    </span>
+                                    <span>{sort === 'desc' ? 'Terbaru' : 'Terlama'}</span>
                                 </button>
 
                                 <button
                                     type="button"
                                     onClick={() => applyFilters({})}
                                     disabled={isRefreshing}
-                                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition disabled:opacity-50"
+                                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition disabled:opacity-50"
+                                    title="Segarkan data tabel"
                                 >
                                     <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin text-sky-600' : 'text-slate-500'}`} />
                                     <span className="hidden sm:inline">Segarkan</span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() => setIsExportModalOpen(true)}
+                                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition flex-1 sm:flex-initial"
+                                    title="Download laporan telemetri dalam format Excel (.xlsx) atau PDF (.pdf)"
+                                >
+                                    <Download className="h-4 w-4 text-emerald-100 shrink-0" />
+                                    <span>Download Laporan</span>
                                 </button>
                             </div>
                         </div>
 
                         {/* ROW COUNT SELECTOR (25, 50, 100, 500) & SEARCH */}
-                        <div className="flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-slate-100 pt-3.5">
                             {/* Pilihan Limit Data per Halaman */}
-                            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-                                <span className="text-slate-400 uppercase tracking-wider text-[11px]">Baris:</span>
+                            <div className="flex items-center justify-between sm:justify-start gap-2 text-xs font-semibold">
+                                <span className="text-slate-400 uppercase tracking-wider text-[11px] shrink-0">Baris:</span>
                                 <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200/70">
                                     {[25, 50, 100, 500].map((num) => (
                                         <button
                                             key={num}
                                             type="button"
                                             onClick={() => handlePerPageChange(num)}
-                                            className={`rounded-lg px-3 py-1 text-xs font-bold transition-all ${
+                                            className={`rounded-lg px-2.5 sm:px-3 py-1 text-xs font-bold transition-all ${
                                                 perPage === num
                                                     ? 'bg-slate-900 text-white shadow-xs'
                                                     : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
@@ -567,7 +672,7 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
                                         </button>
                                     ))}
                                 </div>
-                                <span className="text-slate-400 text-xs hidden sm:inline">per halaman</span>
+                                <span className="text-slate-400 text-xs hidden md:inline">per halaman</span>
                             </div>
 
                             {/* Search Form */}
@@ -578,7 +683,7 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
                                     value={search}
                                     onChange={(e) => setSearch(e.target.value)}
                                     placeholder="Cari ID, tanggal, port..."
-                                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-9 pr-8 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:border-sky-500 focus:bg-white focus:outline-none focus:ring-1 focus:ring-sky-500 transition"
+                                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-9 pr-8 py-2 sm:py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:border-sky-500 focus:bg-white focus:outline-none focus:ring-1 focus:ring-sky-500 transition"
                                 />
                                 {search && (
                                     <button
@@ -587,7 +692,7 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
                                             setSearch('');
                                             applyFilters({ search: '' });
                                         }}
-                                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
                                     >
                                         <X className="h-3.5 w-3.5" />
                                     </button>
@@ -631,15 +736,18 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
 
                     {/* MODAL POPUP: INSPECT RAW DATA (JSON) */}
                     {selectedRawJson && (
-                        <div className="fixed inset-0 z-50 flex items-end justify-center p-0 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200 sm:items-center sm:p-4">
-                            <div className="relative w-full max-w-2xl overflow-hidden rounded-t-2xl bg-white shadow-2xl border border-slate-200 sm:rounded-2xl">
+                        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
+                            <div className="relative w-full max-w-2xl max-h-[92vh] sm:max-h-[85vh] flex flex-col overflow-hidden rounded-t-3xl sm:rounded-2xl bg-white shadow-2xl border border-slate-200">
+                                {/* Mobile drag handle bar */}
+                                <div className="sm:hidden mx-auto mt-2.5 h-1 w-10 rounded-full bg-slate-300 shrink-0" />
+
                                 {/* Modal Header */}
-                                <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-6 py-4">
+                                <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-4 py-3 sm:px-6 sm:py-4 shrink-0">
                                     <div>
-                                        <h3 className="text-sm font-bold text-slate-900">
-                                            Inspeksi Raw Data JSON — Rekaman #{selectedRawJson.id}
+                                        <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                                            Inspeksi Raw Data JSON — #{selectedRawJson.id}
                                         </h3>
-                                        <p className="text-xs text-slate-500 mt-0.5">
+                                        <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
                                             {selectedRawJson.device_name} &bull; Waktu: {fmtDate(selectedRawJson.recorded_at)}
                                         </p>
                                     </div>
@@ -653,9 +761,9 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
                                 </div>
 
                                 {/* Modal JSON Body */}
-                                <div className="p-6">
+                                <div className="p-4 sm:p-6 overflow-y-auto flex-1">
                                     <div className="relative">
-                                        <pre className="max-h-96 overflow-auto rounded-xl bg-slate-950 p-4 font-mono text-xs text-emerald-400 shadow-inner">
+                                        <pre className="max-h-72 sm:max-h-96 overflow-auto rounded-xl bg-slate-950 p-4 font-mono text-xs text-emerald-400 shadow-inner">
                                             {JSON.stringify(selectedRawJson.raw_data || selectedRawJson, null, 2)}
                                         </pre>
 
@@ -678,19 +786,306 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
                                         </button>
                                     </div>
 
-                                    <div className="mt-4 flex items-center justify-between text-xs text-slate-400">
+                                    <div className="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-slate-400">
                                         <span className="flex items-center gap-1">
-                                            <Info className="h-3.5 w-3.5 text-slate-400" />
+                                            <Info className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                                             <span>Payload Modbus RTU yang dikirimkan oleh telemetry bridge.</span>
                                         </span>
                                         <button
                                             type="button"
                                             onClick={() => setSelectedRawJson(null)}
-                                            className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 transition"
+                                            className="w-full sm:w-auto rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 transition text-center"
                                         >
                                             Tutup
                                         </button>
                                     </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* MODAL POPUP: DOWNLOAD LAPORAN BERDASARKAN RENTANG WAKTU */}
+                    {isExportModalOpen && (
+                        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 md:p-6 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
+                            <div className="relative w-full max-w-lg md:max-w-xl max-h-[92vh] sm:max-h-[88vh] flex flex-col overflow-hidden rounded-t-3xl sm:rounded-2xl bg-white shadow-2xl border border-slate-200">
+                                {/* Mobile drag handle bar */}
+                                <div className="sm:hidden mx-auto mt-2.5 h-1 w-10 rounded-full bg-slate-300 shrink-0" />
+
+                                {/* Modal Header */}
+                                <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-4 py-3 sm:px-6 sm:py-4 shrink-0">
+                                    <div className="flex items-center gap-3">
+                                        <div className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-xs shrink-0">
+                                            <Download className="h-5 w-5" />
+                                        </div>
+                                        <div>
+                                            <h3 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight">
+                                                Download Laporan Telemetri
+                                            </h3>
+                                            <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
+                                                Pilih tabel panel, rentang tanggal, dan format berkas laporan
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsExportModalOpen(false)}
+                                        className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700 transition"
+                                    >
+                                        <X className="h-5 w-5" />
+                                    </button>
+                                </div>
+
+                                {/* Modal Body — scrollable on all screen sizes */}
+                                <div className="p-4 sm:p-6 space-y-4 sm:space-y-5 overflow-y-auto overscroll-contain flex-1">
+                                    {/* 1. SLIDER BUTTON: PILIHAN TABEL / PANEL */}
+                                    <div>
+                                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2 flex items-center gap-1.5">
+                                            <Sliders className="h-3.5 w-3.5 text-slate-500" />
+                                            <span>1. Pilihan Tabel / Panel Telemetri</span>
+                                        </label>
+                                        <div className="relative inline-flex w-full items-stretch rounded-2xl bg-slate-100 p-1.5 shadow-inner border border-slate-200/80">
+                                            {/* Slider Highlight */}
+                                            <div
+                                                className={`absolute inset-y-1.5 transition-all duration-300 ease-out rounded-xl shadow-xs ${
+                                                    exportPanel === 'ac'
+                                                        ? 'left-1.5 w-[calc(33.33%-6px)] bg-sky-600'
+                                                        : exportPanel === 'lvmdp'
+                                                        ? 'left-[calc(33.33%+1px)] w-[calc(33.33%-2px)] bg-indigo-600'
+                                                        : 'left-[calc(66.66%+2px)] w-[calc(33.33%-8px)] bg-slate-900'
+                                                }`}
+                                            />
+
+                                            <button
+                                                type="button"
+                                                onClick={() => setExportPanel('ac')}
+                                                className={`relative z-10 flex items-center justify-center gap-1 sm:gap-1.5 rounded-xl px-1.5 sm:px-2.5 py-2 sm:py-2.5 text-[11px] sm:text-xs font-bold transition-colors duration-200 flex-1 ${
+                                                    exportPanel === 'ac' ? 'text-white' : 'text-slate-600 hover:text-slate-900'
+                                                }`}
+                                            >
+                                                <Snowflake className="h-3.5 w-3.5 shrink-0" />
+                                                <span className="truncate">Panel AC</span>
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                onClick={() => setExportPanel('lvmdp')}
+                                                className={`relative z-10 flex items-center justify-center gap-1 sm:gap-1.5 rounded-xl px-1.5 sm:px-2.5 py-2 sm:py-2.5 text-[11px] sm:text-xs font-bold transition-colors duration-200 flex-1 ${
+                                                    exportPanel === 'lvmdp' ? 'text-white' : 'text-slate-600 hover:text-slate-900'
+                                                }`}
+                                            >
+                                                <Factory className="h-3.5 w-3.5 shrink-0" />
+                                                <span className="truncate">LVMDP</span>
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                onClick={() => setExportPanel('both')}
+                                                className={`relative z-10 flex items-center justify-center gap-1 sm:gap-1.5 rounded-xl px-1.5 sm:px-2.5 py-2 sm:py-2.5 text-[11px] sm:text-xs font-bold transition-colors duration-200 flex-1 ${
+                                                    exportPanel === 'both' ? 'text-white' : 'text-slate-600 hover:text-slate-900'
+                                                }`}
+                                            >
+                                                <Layers className="h-3.5 w-3.5 shrink-0" />
+                                                <span className="truncate">Keduanya</span>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    {/* 2. PILIHAN RENTANG TANGGAL */}
+                                    <div>
+                                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-2">
+                                            <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                                                <Calendar className="h-3.5 w-3.5 text-slate-500" />
+                                                <span>2. Rentang Tanggal</span>
+                                            </label>
+                                            <span className="text-[10px] sm:text-[11px] text-slate-400">
+                                                (Pilih rentang tanggal laporan)
+                                            </span>
+                                        </div>
+
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+                                            <div>
+                                                <span className="block text-[11px] font-semibold text-slate-500 mb-1">
+                                                    Dari Tanggal (Mulai):
+                                                </span>
+                                                <div className="relative">
+                                                    <input
+                                                        type="date"
+                                                        value={exportStartDate}
+                                                        onChange={(e) => {
+                                                            setExportStartDate(e.target.value);
+                                                            setActiveDatePreset('');
+                                                        }}
+                                                        className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2 text-xs font-semibold text-slate-800 focus:border-sky-500 focus:bg-white focus:outline-none focus:ring-1 focus:ring-sky-500 transition"
+                                                    />
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <span className="block text-[11px] font-semibold text-slate-500 mb-1">
+                                                    Sampai Tanggal (Selesai):
+                                                </span>
+                                                <div className="relative">
+                                                    <input
+                                                        type="date"
+                                                        value={exportEndDate}
+                                                        onChange={(e) => {
+                                                            setExportEndDate(e.target.value);
+                                                            setActiveDatePreset('');
+                                                        }}
+                                                        className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2 text-xs font-semibold text-slate-800 focus:border-sky-500 focus:bg-white focus:outline-none focus:ring-1 focus:ring-sky-500 transition"
+                                                    />
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* Quick preset buttons */}
+                                        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mr-1">
+                                                Preset:
+                                            </span>
+                                            <button
+                                                type="button"
+                                                onClick={() => applyDatePreset('today')}
+                                                className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition active:scale-95 ${
+                                                    activeDatePreset === 'today'
+                                                        ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                                                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                                                }`}
+                                            >
+                                                Hari Ini
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => applyDatePreset('7days')}
+                                                className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition active:scale-95 ${
+                                                    activeDatePreset === '7days'
+                                                        ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                                                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                                                }`}
+                                            >
+                                                7 Hari
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => applyDatePreset('30days')}
+                                                className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition active:scale-95 ${
+                                                    activeDatePreset === '30days'
+                                                        ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                                                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                                                }`}
+                                            >
+                                                30 Hari
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => applyDatePreset('thisMonth')}
+                                                className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition active:scale-95 ${
+                                                    activeDatePreset === 'thisMonth'
+                                                        ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                                                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                                                }`}
+                                            >
+                                                Bulan Ini
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    {/* 3. SLIDER BUTTON: PILIHAN FORMAT FILE (EXCEL | PDF) */}
+                                    <div>
+                                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2 flex items-center gap-1.5">
+                                            <FileSpreadsheet className="h-3.5 w-3.5 text-slate-500" />
+                                            <span>3. Format Berkas Laporan</span>
+                                        </label>
+                                        <div className="relative inline-flex w-full items-stretch rounded-2xl bg-slate-100 p-1.5 shadow-inner border border-slate-200/80">
+                                            {/* Slider Highlight */}
+                                            <div
+                                                className={`absolute inset-y-1.5 transition-all duration-300 ease-out rounded-xl shadow-xs ${
+                                                    exportFormat === 'excel'
+                                                        ? 'left-1.5 w-[calc(50%-6px)] bg-emerald-600'
+                                                        : 'left-[calc(50%+3px)] w-[calc(50%-6px)] bg-rose-600'
+                                                }`}
+                                            />
+
+                                            <button
+                                                type="button"
+                                                onClick={() => setExportFormat('excel')}
+                                                className={`relative z-10 flex items-center justify-center gap-1.5 sm:gap-2 rounded-xl py-2.5 text-xs font-bold transition-colors duration-200 flex-1 ${
+                                                    exportFormat === 'excel' ? 'text-white' : 'text-slate-600 hover:text-slate-900'
+                                                }`}
+                                            >
+                                                <FileSpreadsheet className="h-4 w-4 shrink-0" />
+                                                <span>Excel (.xlsx)</span>
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                onClick={() => setExportFormat('pdf')}
+                                                className={`relative z-10 flex items-center justify-center gap-1.5 sm:gap-2 rounded-xl py-2.5 text-xs font-bold transition-colors duration-200 flex-1 ${
+                                                    exportFormat === 'pdf' ? 'text-white' : 'text-slate-600 hover:text-slate-900'
+                                                }`}
+                                            >
+                                                <FileText className="h-4 w-4 shrink-0" />
+                                                <span>PDF (.pdf)</span>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    {/* Info / Ringkasan Pilihan */}
+                                    <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3 sm:p-3.5 flex items-start gap-2.5 sm:gap-3">
+                                        <Info className="h-4 w-4 text-sky-600 shrink-0 mt-0.5" />
+                                        <div className="text-xs text-slate-600 space-y-1 w-full min-w-0">
+                                            <p className="leading-relaxed">
+                                                <strong>Ringkasan:</strong> Mengunduh data{' '}
+                                                <span className="font-semibold text-slate-900">
+                                                    {exportPanel === 'both' ? 'Kedua Panel' : (exportPanel === 'ac' ? 'Panel Distribusi AC' : 'Panel LVMDP')}
+                                                </span>{' '}
+                                                dalam format{' '}
+                                                <span className={`font-bold ${exportFormat === 'excel' ? 'text-emerald-700' : 'text-rose-700'}`}>
+                                                    {exportFormat === 'excel' ? 'Excel (.xlsx)' : 'PDF (.pdf)'}
+                                                </span>.
+                                            </p>
+                                            <p className="text-[11px] text-slate-500">
+                                                Rentang: {exportStartDate && exportEndDate ? (exportStartDate === exportEndDate ? exportStartDate : `${exportStartDate} s/d ${exportEndDate}`) : 'Rentang tanggal wajib ditentukan'}
+                                            </p>
+                                            <div className="pt-1 w-full">
+                                                <span className="block w-full break-all text-[11px] font-mono text-slate-800 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200">
+                                                    <span className="text-slate-400 font-sans font-semibold mr-1">Berkas:</span>
+                                                    <strong className="text-slate-900">{previewFilename}</strong>
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Modal Footer / Tombol Download — Responsive Stack on Mobile */}
+                                <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 sm:gap-3 border-t border-slate-100 bg-slate-50/80 px-4 py-3 sm:px-6 sm:py-4 shrink-0">
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsExportModalOpen(false)}
+                                        disabled={isExporting}
+                                        className="w-full sm:w-auto rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-100 transition disabled:opacity-50 text-center"
+                                    >
+                                        Batal
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={handleDownloadReport}
+                                        disabled={isExporting || !exportStartDate || !exportEndDate}
+                                        className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold text-white shadow-sm transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed ${
+                                            exportFormat === 'excel' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'
+                                        }`}
+                                    >
+                                        {isExporting ? (
+                                            <>
+                                                <RefreshCw className="h-4 w-4 animate-spin text-white shrink-0" />
+                                                <span>Menyiapkan Berkas...</span>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Download className="h-4 w-4 shrink-0" />
+                                                <span>Unduh Laporan ({exportFormat === 'excel' ? 'Excel' : 'PDF'})</span>
+                                            </>
+                                        )}
+                                    </button>
                                 </div>
                             </div>
                         </div>

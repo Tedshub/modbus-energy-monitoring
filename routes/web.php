@@ -23,6 +23,10 @@ Route::get('/row-data', [RowDataController::class, 'index'])
     ->middleware(['auth', 'verified'])
     ->name('row-data');
 
+Route::get('/row-data/export', [RowDataController::class, 'export'])
+    ->middleware(['auth', 'verified'])
+    ->name('row-data.export');
+
 Route::get('/raw-data', function () {
     return redirect()->route('row-data');
 });

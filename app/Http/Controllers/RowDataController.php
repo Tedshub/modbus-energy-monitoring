@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\PowerMeterReading;
+use App\Services\PowerMeterReportService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -78,5 +79,42 @@ class RowDataController extends Controller
         }
 
         return Inertia::render('RowData', $props);
+    }
+
+    /**
+     * Export telemetry report based on selected panel, date range, and format (excel or pdf).
+     */
+    public function export(Request $request, PowerMeterReportService $reportService)
+    {
+        $validated = $request->validate([
+            'start_date' => 'required|date_format:Y-m-d',
+            'end_date' => 'required|date_format:Y-m-d|after_or_equal:start_date',
+            'panel' => 'nullable|in:ac,lvmdp,both',
+            'format' => 'nullable|in:excel,pdf',
+        ]);
+
+        $panel = $validated['panel'] ?? 'ac';
+        $format = $validated['format'] ?? 'excel';
+        $startDate = $validated['start_date'];
+        $endDate = $validated['end_date'];
+
+        // Helper to query panel records strictly within required date range
+        $getRecords = function (string $deviceName) use ($startDate, $endDate) {
+            return PowerMeterReading::query()
+                ->where('device_name', $deviceName)
+                ->where('recorded_at', '>=', $startDate . ' 00:00:00')
+                ->where('recorded_at', '<=', $endDate . ' 23:59:59')
+                ->orderBy('recorded_at', 'asc')
+                ->get();
+        };
+
+        $acData = ($panel === 'ac' || $panel === 'both') ? $getRecords('Panel Distribusi AC') : collect();
+        $lvmdpData = ($panel === 'lvmdp' || $panel === 'both') ? $getRecords('Panel LVMDP') : collect();
+
+        if ($format === 'pdf') {
+            return $reportService->exportPdf($panel, $startDate, $endDate, $acData, $lvmdpData);
+        }
+
+        return $reportService->exportExcel($panel, $startDate, $endDate, $acData, $lvmdpData);
     }
 }
