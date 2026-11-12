@@ -210,19 +210,19 @@ export default function Dashboard() {
                             </button>
 
                             <Link
+                                href={route('kwh-month')}
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 hover:text-slate-900 transition"
+                            >
+                                <Zap className="h-3.5 w-3.5 text-emerald-600" />
+                                <span>kWh/Month</span>
+                            </Link>
+
+                            <Link
                                 href={route('row-data')}
                                 className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 hover:text-slate-900 transition"
                             >
                                 <Table className="h-3.5 w-3.5 text-slate-500" />
                                 <span>Row Data</span>
-                            </Link>
-
-                            <Link
-                                href="/"
-                                className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-slate-800 transition"
-                            >
-                                <span className="hidden sm:inline">Snapshot</span>
-                                <ExternalLink className="h-3 w-3" />
                             </Link>
                         </div>
                     </div>

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\KwhMonthController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RowDataController;
 use Illuminate\Foundation\Application;
@@ -18,6 +19,18 @@ Route::get('/', function () {
 Route::get('/dashboard', function () {
     return Inertia::render('Dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');
+
+Route::get('/kwh-month', [KwhMonthController::class, 'index'])
+    ->middleware(['auth', 'verified'])
+    ->name('kwh-month');
+
+Route::get('/kwh-per-month', function () {
+    return redirect()->route('kwh-month');
+});
+
+Route::get('/kwh', function () {
+    return redirect()->route('kwh-month');
+});
 
 Route::get('/row-data', [RowDataController::class, 'index'])
     ->middleware(['auth', 'verified'])

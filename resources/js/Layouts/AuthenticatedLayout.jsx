@@ -35,8 +35,14 @@ export default function AuthenticatedLayout({
                                     Dashboard
                                 </NavLink>
                                 <NavLink
+                                    href={route('kwh-month')}
+                                    active={route().current('kwh-month*')}
+                                >
+                                    kWh / Month
+                                </NavLink>
+                                <NavLink
                                     href={route('row-data')}
-                                    active={route().current('row-data')}
+                                    active={route().current('row-data*')}
                                 >
                                     Row Data
                                 </NavLink>
@@ -145,8 +151,14 @@ export default function AuthenticatedLayout({
                             Dashboard
                         </ResponsiveNavLink>
                         <ResponsiveNavLink
+                            href={route('kwh-month')}
+                            active={route().current('kwh-month*')}
+                        >
+                            kWh / Month
+                        </ResponsiveNavLink>
+                        <ResponsiveNavLink
                             href={route('row-data')}
-                            active={route().current('row-data')}
+                            active={route().current('row-data*')}
                         >
                             Row Data
                         </ResponsiveNavLink>
