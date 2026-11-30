@@ -66,6 +66,7 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
     };
 
     const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+    const [isNoticeModalOpen, setIsNoticeModalOpen] = useState(false);
     const [exportPanel, setExportPanel] = useState(filters?.panel || 'both');
     const [exportFormat, setExportFormat] = useState('excel'); // 'excel' or 'pdf'
     const [exportStartDate, setExportStartDate] = useState(getTodayYmd());
@@ -104,8 +105,8 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
 
     // Dynamic filename based on panel, date range, and format
     const previewFilename = useMemo(() => {
-        const panelLabel = exportPanel === 'ac' ? 'Panel_AC' : (exportPanel === 'lvmdp' ? 'Panel_LVMDP' : 'Kedua_Panel');
-        const ext = exportFormat === 'excel' ? 'xlsx' : 'pdf';
+        const panelLabel = exportPanel === 'ac' ? 'Panel_B' : (exportPanel === 'lvmdp' ? 'Panel_A' : 'Kedua_Panel');
+        const ext = exportFormat === 'excel' ? 'xlsx' : (exportFormat === 'csv' ? 'csv' : 'pdf');
         let rangeLabel = '';
         if (exportStartDate && exportEndDate) {
             rangeLabel = exportStartDate === exportEndDate ? exportStartDate : `${exportStartDate}_sd_${exportEndDate}`;
@@ -143,10 +144,10 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
         link.click();
         document.body.removeChild(link);
 
-        setTimeout(() => {
-            setIsExporting(false);
-            setIsExportModalOpen(false);
-        }, 1200);
+        // Tutup modal konfigurasi unduh dan buka modal himbauan proses
+        setIsExportModalOpen(false);
+        setIsExporting(false);
+        setIsNoticeModalOpen(true);
     };
 
     // Filter/pagination reload handler
@@ -378,32 +379,32 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
                                         <td className="px-3 py-2.5 text-right font-mono text-sky-800 border-r border-slate-200">{fmt(row.v_t, 1)}</td>
 
                                         {/* Arus */}
-                                        <td className="px-3 py-2.5 text-right font-mono text-amber-800 border-r border-slate-100">{fmt(row.a_r, 2)}</td>
-                                        <td className="px-3 py-2.5 text-right font-mono text-amber-800 border-r border-slate-100">{fmt(row.a_s, 2)}</td>
-                                        <td className="px-3 py-2.5 text-right font-mono text-amber-800 border-r border-slate-200">{fmt(row.a_t, 2)}</td>
+                                        <td className="px-3 py-2.5 text-right font-mono text-amber-800 border-r border-slate-100">{fmt(row.a_r, 1)}</td>
+                                        <td className="px-3 py-2.5 text-right font-mono text-amber-800 border-r border-slate-100">{fmt(row.a_s, 1)}</td>
+                                        <td className="px-3 py-2.5 text-right font-mono text-amber-800 border-r border-slate-200">{fmt(row.a_t, 1)}</td>
 
                                         {/* kW */}
-                                        <td className="px-3 py-2.5 text-right font-mono text-emerald-800 border-r border-slate-100">{fmt(row.kw_r, 3)}</td>
-                                        <td className="px-3 py-2.5 text-right font-mono text-emerald-800 border-r border-slate-100">{fmt(row.kw_s, 3)}</td>
-                                        <td className="px-3 py-2.5 text-right font-mono text-emerald-800 border-r border-slate-100">{fmt(row.kw_t, 3)}</td>
+                                        <td className="px-3 py-2.5 text-right font-mono text-emerald-800 border-r border-slate-100">{fmt(row.kw_r, 2)}</td>
+                                        <td className="px-3 py-2.5 text-right font-mono text-emerald-800 border-r border-slate-100">{fmt(row.kw_s, 2)}</td>
+                                        <td className="px-3 py-2.5 text-right font-mono text-emerald-800 border-r border-slate-100">{fmt(row.kw_t, 2)}</td>
                                         <td className="px-3.5 py-2.5 text-right font-mono font-bold text-emerald-900 bg-emerald-50/30 border-r border-slate-200">
-                                            {fmt(row.kw_total, 3)}
+                                            {fmt(row.kw_total, 2)}
                                         </td>
 
                                         {/* kVA */}
-                                        <td className="px-3 py-2.5 text-right font-mono text-blue-800 border-r border-slate-100">{fmt(row.kva_r, 3)}</td>
-                                        <td className="px-3 py-2.5 text-right font-mono text-blue-800 border-r border-slate-100">{fmt(row.kva_s, 3)}</td>
-                                        <td className="px-3 py-2.5 text-right font-mono text-blue-800 border-r border-slate-100">{fmt(row.kva_t, 3)}</td>
+                                        <td className="px-3 py-2.5 text-right font-mono text-blue-800 border-r border-slate-100">{fmt(row.kva_r, 2)}</td>
+                                        <td className="px-3 py-2.5 text-right font-mono text-blue-800 border-r border-slate-100">{fmt(row.kva_s, 2)}</td>
+                                        <td className="px-3 py-2.5 text-right font-mono text-blue-800 border-r border-slate-100">{fmt(row.kva_t, 2)}</td>
                                         <td className="px-3.5 py-2.5 text-right font-mono font-bold text-blue-900 bg-blue-50/30 border-r border-slate-200">
-                                            {fmt(row.kva_total, 3)}
+                                            {fmt(row.kva_total, 2)}
                                         </td>
 
                                         {/* kVAR */}
-                                        <td className="px-3 py-2.5 text-right font-mono text-violet-800 border-r border-slate-100">{fmt(row.kvar_r, 3)}</td>
-                                        <td className="px-3 py-2.5 text-right font-mono text-violet-800 border-r border-slate-100">{fmt(row.kvar_s, 3)}</td>
-                                        <td className="px-3 py-2.5 text-right font-mono text-violet-800 border-r border-slate-100">{fmt(row.kvar_t, 3)}</td>
+                                        <td className="px-3 py-2.5 text-right font-mono text-violet-800 border-r border-slate-100">{fmt(row.kvar_r, 2)}</td>
+                                        <td className="px-3 py-2.5 text-right font-mono text-violet-800 border-r border-slate-100">{fmt(row.kvar_s, 2)}</td>
+                                        <td className="px-3 py-2.5 text-right font-mono text-violet-800 border-r border-slate-100">{fmt(row.kvar_t, 2)}</td>
                                         <td className="px-3.5 py-2.5 text-right font-mono font-bold text-violet-900 bg-violet-50/30 border-r border-slate-200">
-                                            {fmt(row.kvar_total, 3)}
+                                            {fmt(row.kvar_total, 2)}
                                         </td>
 
                                         {/* PF */}
@@ -507,7 +508,7 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
                             Row Data Pembacaan Power Meter
                         </h2>
                         <p className="mt-0.5 text-xs text-slate-500">
-                            Tabel inspeksi seluruh kolom data telemetri mentah (raw data) untuk Panel Distribusi AC & Panel LVMDP
+                            Tabel inspeksi seluruh kolom data telemetri mentah (raw data) untuk Panel B & Panel A
                         </p>
                     </div>
 
@@ -518,13 +519,13 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
                             <strong className="text-slate-900 font-bold block sm:inline text-xs sm:text-sm">{counts?.total || 0}</strong>
                             <span className="text-slate-400 text-[10px] sm:hidden"> baris</span>
                         </div>
-                        <div className="rounded-xl border border-sky-200 bg-sky-50 px-2.5 sm:px-3.5 py-2 text-sky-800 text-center sm:text-left shadow-xs">
-                            <span className="block sm:inline text-[10px] sm:text-xs">AC: </span>
-                            <strong className="font-bold block sm:inline text-xs sm:text-sm">{counts?.ac || 0}</strong>
-                        </div>
                         <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-2.5 sm:px-3.5 py-2 text-indigo-800 text-center sm:text-left shadow-xs">
-                            <span className="block sm:inline text-[10px] sm:text-xs">LVMDP: </span>
+                            <span className="block sm:inline text-[10px] sm:text-xs">Panel A: </span>
                             <strong className="font-bold block sm:inline text-xs sm:text-sm">{counts?.lvmdp || 0}</strong>
+                        </div>
+                        <div className="rounded-xl border border-sky-200 bg-sky-50 px-2.5 sm:px-3.5 py-2 text-sky-800 text-center sm:text-left shadow-xs">
+                            <span className="block sm:inline text-[10px] sm:text-xs">Panel B: </span>
+                            <strong className="font-bold block sm:inline text-xs sm:text-sm">{counts?.ac || 0}</strong>
                         </div>
                     </div>
                 </div>
@@ -538,7 +539,7 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
                     {/* CONTROL BAR: Slider Button, Limit Options, Sort, & Search */}
                     <div className="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-5 shadow-xs space-y-4">
                         <div className="flex flex-col gap-3.5 xl:flex-row xl:items-center xl:justify-between">
-                            {/* SLIDER BUTTON: Pemisah Tampilan Tabel AC vs LVMDP */}
+                            {/* SLIDER BUTTON: Pemisah Tampilan Tabel Panel A vs Panel B */}
                             <div className="flex flex-col gap-2 sm:flex-row sm:items-center w-full xl:w-auto">
                                 <span className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5 shrink-0">
                                     <Sliders className="h-3.5 w-3.5 text-slate-500" />
@@ -551,32 +552,15 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
                                         {/* Slider Highlight */}
                                         <div
                                             className={`absolute inset-y-1.5 transition-all duration-300 ease-out rounded-xl shadow-xs ${
-                                                activePanel === 'ac'
-                                                    ? 'left-1.5 w-[calc(33.33%-6px)] bg-sky-600'
-                                                    : activePanel === 'lvmdp'
-                                                    ? 'left-[calc(33.33%+1px)] w-[calc(33.33%-2px)] bg-indigo-600'
+                                                activePanel === 'lvmdp'
+                                                    ? 'left-1.5 w-[calc(33.33%-6px)] bg-indigo-600'
+                                                    : activePanel === 'ac'
+                                                    ? 'left-[calc(33.33%+1px)] w-[calc(33.33%-2px)] bg-sky-600'
                                                     : 'left-[calc(66.66%+2px)] w-[calc(33.33%-8px)] bg-slate-900'
                                             }`}
                                         />
 
-                                        {/* Tab 1: Panel AC */}
-                                        <button
-                                            type="button"
-                                            onClick={() => handlePanelChange('ac')}
-                                            className={`relative z-10 flex items-center justify-center gap-1 sm:gap-1.5 rounded-xl px-2.5 sm:px-3.5 py-2 text-xs font-bold transition-colors duration-200 flex-1 sm:min-w-[145px] ${
-                                                activePanel === 'ac' ? 'text-white' : 'text-slate-600 hover:text-slate-900'
-                                            }`}
-                                        >
-                                            <Snowflake className="h-3.5 w-3.5 shrink-0" />
-                                            <span className="truncate">Panel AC</span>
-                                            <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold shrink-0 ${
-                                                activePanel === 'ac' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
-                                            }`}>
-                                                {counts?.ac || 0}
-                                            </span>
-                                        </button>
-
-                                        {/* Tab 2: Panel LVMDP */}
+                                        {/* Tab 1: Panel A */}
                                         <button
                                             type="button"
                                             onClick={() => handlePanelChange('lvmdp')}
@@ -585,11 +569,28 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
                                             }`}
                                         >
                                             <Factory className="h-3.5 w-3.5 shrink-0" />
-                                            <span className="truncate">LVMDP</span>
+                                            <span className="truncate">Panel A</span>
                                             <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold shrink-0 ${
                                                 activePanel === 'lvmdp' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
                                             }`}>
                                                 {counts?.lvmdp || 0}
+                                            </span>
+                                        </button>
+
+                                        {/* Tab 2: Panel B */}
+                                        <button
+                                            type="button"
+                                            onClick={() => handlePanelChange('ac')}
+                                            className={`relative z-10 flex items-center justify-center gap-1 sm:gap-1.5 rounded-xl px-2.5 sm:px-3.5 py-2 text-xs font-bold transition-colors duration-200 flex-1 sm:min-w-[145px] ${
+                                                activePanel === 'ac' ? 'text-white' : 'text-slate-600 hover:text-slate-900'
+                                            }`}
+                                        >
+                                            <Snowflake className="h-3.5 w-3.5 shrink-0" />
+                                            <span className="truncate">Panel B</span>
+                                            <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold shrink-0 ${
+                                                activePanel === 'ac' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
+                                            }`}>
+                                                {counts?.ac || 0}
                                             </span>
                                         </button>
 
@@ -702,34 +703,34 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
                     </div>
 
                     {/* TABEL SESUAI SLIDER BUTTON */}
-                    {(activePanel === 'ac' || activePanel === 'both') && (
+                    {(activePanel === 'lvmdp' || activePanel === 'both') && (
                         <div className="space-y-2">
                             {activePanel === 'both' && (
-                                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-700">
-                                    <Snowflake className="h-4 w-4" />
-                                    <span>Tabel 1: Panel Distribusi AC (COM3 &bull; Slave 1)</span>
+                                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-indigo-700">
+                                    <Factory className="h-4 w-4" />
+                                    <span>Tabel 1: Panel A (COM8 &bull; Slave 2)</span>
                                 </div>
                             )}
-                            {renderTable('ac', acData, {
-                                title: 'Panel Distribusi AC',
-                                slaveId: 1,
-                                port: 'COM3 (Beban AC)',
+                            {renderTable('lvmdp', lvmdpData, {
+                                title: 'Panel A',
+                                slaveId: 2,
+                                port: 'COM8 (Main Intake)',
                             })}
                         </div>
                     )}
 
-                    {(activePanel === 'lvmdp' || activePanel === 'both') && (
+                    {(activePanel === 'ac' || activePanel === 'both') && (
                         <div className="space-y-2">
                             {activePanel === 'both' && (
-                                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-indigo-700 pt-4">
-                                    <Factory className="h-4 w-4" />
-                                    <span>Tabel 2: Panel LVMDP (COM8 &bull; Slave 2)</span>
+                                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-700 pt-4">
+                                    <Snowflake className="h-4 w-4" />
+                                    <span>Tabel 2: Panel B (COM3 &bull; Slave 1)</span>
                                 </div>
                             )}
-                            {renderTable('lvmdp', lvmdpData, {
-                                title: 'Panel LVMDP',
-                                slaveId: 2,
-                                port: 'COM8 (Main Intake)',
+                            {renderTable('ac', acData, {
+                                title: 'Panel B',
+                                slaveId: 1,
+                                port: 'COM3 (Beban AC)',
                             })}
                         </div>
                     )}
@@ -847,24 +848,13 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
                                             {/* Slider Highlight */}
                                             <div
                                                 className={`absolute inset-y-1.5 transition-all duration-300 ease-out rounded-xl shadow-xs ${
-                                                    exportPanel === 'ac'
-                                                        ? 'left-1.5 w-[calc(33.33%-6px)] bg-sky-600'
-                                                        : exportPanel === 'lvmdp'
-                                                        ? 'left-[calc(33.33%+1px)] w-[calc(33.33%-2px)] bg-indigo-600'
+                                                    exportPanel === 'lvmdp'
+                                                        ? 'left-1.5 w-[calc(33.33%-6px)] bg-indigo-600'
+                                                        : exportPanel === 'ac'
+                                                        ? 'left-[calc(33.33%+1px)] w-[calc(33.33%-2px)] bg-sky-600'
                                                         : 'left-[calc(66.66%+2px)] w-[calc(33.33%-8px)] bg-slate-900'
                                                 }`}
                                             />
-
-                                            <button
-                                                type="button"
-                                                onClick={() => setExportPanel('ac')}
-                                                className={`relative z-10 flex items-center justify-center gap-1 sm:gap-1.5 rounded-xl px-1.5 sm:px-2.5 py-2 sm:py-2.5 text-[11px] sm:text-xs font-bold transition-colors duration-200 flex-1 ${
-                                                    exportPanel === 'ac' ? 'text-white' : 'text-slate-600 hover:text-slate-900'
-                                                }`}
-                                            >
-                                                <Snowflake className="h-3.5 w-3.5 shrink-0" />
-                                                <span className="truncate">Panel AC</span>
-                                            </button>
 
                                             <button
                                                 type="button"
@@ -874,7 +864,18 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
                                                 }`}
                                             >
                                                 <Factory className="h-3.5 w-3.5 shrink-0" />
-                                                <span className="truncate">LVMDP</span>
+                                                <span className="truncate">Panel A</span>
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                onClick={() => setExportPanel('ac')}
+                                                className={`relative z-10 flex items-center justify-center gap-1 sm:gap-1.5 rounded-xl px-1.5 sm:px-2.5 py-2 sm:py-2.5 text-[11px] sm:text-xs font-bold transition-colors duration-200 flex-1 ${
+                                                    exportPanel === 'ac' ? 'text-white' : 'text-slate-600 hover:text-slate-900'
+                                                }`}
+                                            >
+                                                <Snowflake className="h-3.5 w-3.5 shrink-0" />
+                                                <span className="truncate">Panel B</span>
                                             </button>
 
                                             <button
@@ -989,42 +990,53 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
                                         </div>
                                     </div>
 
-                                    {/* 3. SLIDER BUTTON: PILIHAN FORMAT FILE (EXCEL | PDF) */}
+                                    {/* 3. FORMAT FILE LAPORAN (EXCEL | CSV | PDF) */}
                                     <div>
                                         <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2 flex items-center gap-1.5">
                                             <FileSpreadsheet className="h-3.5 w-3.5 text-slate-500" />
                                             <span>3. Format Berkas Laporan</span>
                                         </label>
-                                        <div className="relative inline-flex w-full items-stretch rounded-2xl bg-slate-100 p-1.5 shadow-inner border border-slate-200/80">
-                                            {/* Slider Highlight */}
-                                            <div
-                                                className={`absolute inset-y-1.5 transition-all duration-300 ease-out rounded-xl shadow-xs ${
-                                                    exportFormat === 'excel'
-                                                        ? 'left-1.5 w-[calc(50%-6px)] bg-emerald-600'
-                                                        : 'left-[calc(50%+3px)] w-[calc(50%-6px)] bg-rose-600'
-                                                }`}
-                                            />
-
+                                        <div className="grid grid-cols-3 gap-2">
                                             <button
                                                 type="button"
                                                 onClick={() => setExportFormat('excel')}
-                                                className={`relative z-10 flex items-center justify-center gap-1.5 sm:gap-2 rounded-xl py-2.5 text-xs font-bold transition-colors duration-200 flex-1 ${
-                                                    exportFormat === 'excel' ? 'text-white' : 'text-slate-600 hover:text-slate-900'
+                                                className={`flex flex-col items-center justify-center gap-1 rounded-xl p-2.5 text-xs font-bold border transition ${
+                                                    exportFormat === 'excel'
+                                                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                                                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                                                 }`}
                                             >
                                                 <FileSpreadsheet className="h-4 w-4 shrink-0" />
                                                 <span>Excel (.xlsx)</span>
+                                                <span className={`text-[10px] font-normal ${exportFormat === 'excel' ? 'text-emerald-100' : 'text-slate-400'}`}>Semua Baris</span>
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                onClick={() => setExportFormat('csv')}
+                                                className={`flex flex-col items-center justify-center gap-1 rounded-xl p-2.5 text-xs font-bold border transition ${
+                                                    exportFormat === 'csv'
+                                                        ? 'bg-teal-600 text-white border-teal-600 shadow-xs'
+                                                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                                                }`}
+                                            >
+                                                <FileText className="h-4 w-4 shrink-0" />
+                                                <span>CSV (.csv)</span>
+                                                <span className={`text-[10px] font-normal ${exportFormat === 'csv' ? 'text-teal-100' : 'text-slate-400'}`}>Terkencang</span>
                                             </button>
 
                                             <button
                                                 type="button"
                                                 onClick={() => setExportFormat('pdf')}
-                                                className={`relative z-10 flex items-center justify-center gap-1.5 sm:gap-2 rounded-xl py-2.5 text-xs font-bold transition-colors duration-200 flex-1 ${
-                                                    exportFormat === 'pdf' ? 'text-white' : 'text-slate-600 hover:text-slate-900'
+                                                className={`flex flex-col items-center justify-center gap-1 rounded-xl p-2.5 text-xs font-bold border transition ${
+                                                    exportFormat === 'pdf'
+                                                        ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
+                                                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                                                 }`}
                                             >
                                                 <FileText className="h-4 w-4 shrink-0" />
                                                 <span>PDF (.pdf)</span>
+                                                <span className={`text-[10px] font-normal ${exportFormat === 'pdf' ? 'text-rose-100' : 'text-slate-400'}`}>Ringkasan</span>
                                             </button>
                                         </div>
                                     </div>
@@ -1036,11 +1048,13 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
                                             <p className="leading-relaxed">
                                                 <strong>Ringkasan:</strong> Mengunduh data{' '}
                                                 <span className="font-semibold text-slate-900">
-                                                    {exportPanel === 'both' ? 'Kedua Panel' : (exportPanel === 'ac' ? 'Panel Distribusi AC' : 'Panel LVMDP')}
+                                                    {exportPanel === 'both' ? 'Kedua Panel' : (exportPanel === 'ac' ? 'Panel B' : 'Panel A')}
                                                 </span>{' '}
                                                 dalam format{' '}
-                                                <span className={`font-bold ${exportFormat === 'excel' ? 'text-emerald-700' : 'text-rose-700'}`}>
-                                                    {exportFormat === 'excel' ? 'Excel (.xlsx)' : 'PDF (.pdf)'}
+                                                <span className={`font-bold ${
+                                                    exportFormat === 'excel' ? 'text-emerald-700' : (exportFormat === 'csv' ? 'text-teal-700' : 'text-rose-700')
+                                                }`}>
+                                                    {exportFormat === 'excel' ? 'Excel (.xlsx) — Semua Baris Data' : (exportFormat === 'csv' ? 'CSV (.csv) — Sangat Cepat & Semua Baris' : 'PDF (.pdf) — Ringkasan Eksekutif & Sampel Data')}
                                                 </span>.
                                             </p>
                                             <p className="text-[11px] text-slate-500">
@@ -1071,7 +1085,9 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
                                         onClick={handleDownloadReport}
                                         disabled={isExporting || !exportStartDate || !exportEndDate}
                                         className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold text-white shadow-sm transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed ${
-                                            exportFormat === 'excel' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'
+                                            exportFormat === 'excel'
+                                                ? 'bg-emerald-600 hover:bg-emerald-700'
+                                                : (exportFormat === 'csv' ? 'bg-teal-600 hover:bg-teal-700' : 'bg-rose-600 hover:bg-rose-700')
                                         }`}
                                     >
                                         {isExporting ? (
@@ -1082,9 +1098,56 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
                                         ) : (
                                             <>
                                                 <Download className="h-4 w-4 shrink-0" />
-                                                <span>Unduh Laporan ({exportFormat === 'excel' ? 'Excel' : 'PDF'})</span>
+                                                <span>Unduh Laporan ({exportFormat === 'excel' ? 'Excel' : (exportFormat === 'csv' ? 'CSV' : 'PDF')})</span>
                                             </>
                                         )}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Modal Himbauan Proses Pengunduhan */}
+                    {isNoticeModalOpen && (
+                        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+                            {/* Backdrop */}
+                            <div
+                                className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity"
+                                onClick={() => setIsNoticeModalOpen(false)}
+                            />
+
+                            {/* Modal Card */}
+                            <div className="relative w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl text-center animate-in fade-in-50 zoom-in-95">
+                                {/* Processing Spinner Icon */}
+                                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-50 text-sky-600 ring-8 ring-sky-50/60">
+                                    <RefreshCw className="h-7 w-7 animate-spin" />
+                                </div>
+
+                                <h3 className="text-lg font-bold text-slate-900">
+                                    Memproses Unduhan Laporan
+                                </h3>
+
+                                <p className="mt-2.5 text-sm leading-relaxed text-slate-600 font-medium">
+                                    Laporan anda kami proses, mohon jangan tutup tampilan ini sampai file berhasil di download
+                                </p>
+
+                                {previewFilename && (
+                                    <div className="mt-4 rounded-xl bg-slate-50 px-3.5 py-2.5 border border-slate-200/80 text-xs font-mono text-slate-700 truncate">
+                                        <span className="text-slate-400 font-sans mr-1">Berkas:</span>
+                                        <strong className="text-slate-900">{previewFilename}</strong>
+                                    </div>
+                                )}
+
+                                <div className="mt-6 border-t border-slate-100 pt-5">
+                                    <p className="text-xs text-slate-500 mb-3.5">
+                                        Sudah menerima file? Silahkan klik
+                                    </p>
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsNoticeModalOpen(false)}
+                                        className="inline-flex items-center justify-center rounded-xl bg-slate-900 px-6 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-slate-800 transition active:scale-95"
+                                    >
+                                        Tutup
                                     </button>
                                 </div>
                             </div>

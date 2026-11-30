@@ -10,8 +10,8 @@ const fmt = (val, decimals = 3) =>
 
 // ─── Static meter meta (labels, filenames) ───────────────────────────────────
 const METER_META = {
-    1: { name: 'Panel Distribusi AC', deviceName: 'Panel Distribusi AC', excel: 'panel_distribusi_ac_data.xlsx', portLabel: 'COM Kecil' },
-    2: { name: 'Panel LVMDP',         deviceName: 'Panel LVMDP',         excel: 'panel_lvmdp_data.xlsx',        portLabel: 'COM Besar' },
+    1: { name: 'Panel A', deviceName: 'Panel A', excel: 'panel_a_data.xlsx', portLabel: 'COM Besar' },
+    2: { name: 'Panel B', deviceName: 'Panel B', excel: 'panel_b_data.xlsx', portLabel: 'COM Kecil' },
 };
 
 export default function Welcome({ auth }) {
@@ -69,11 +69,11 @@ export default function Welcome({ auth }) {
         slave_id:  d.slave_id  ?? '—',
         port:      d.port      ?? meta.portLabel,
         excel:     meta.excel,
-        v_r:       fmt(d.v_r),
-        v_s:       fmt(d.v_s),
-        v_t:       fmt(d.v_t),
-        a_r:       fmt(d.a_r),
-        kw_total:  fmt(d.kw_total),
+        v_r:       fmt(d.v_r, 1),
+        v_s:       fmt(d.v_s, 1),
+        v_t:       fmt(d.v_t, 1),
+        a_r:       fmt(d.a_r, 1),
+        kw_total:  fmt(d.kw_total, 2),
         pf_total:  fmt(d.pf_total, 3),
         freq:      fmt(d.freq, 2),
         recorded_at: d.recorded_at ?? null,
@@ -331,24 +331,24 @@ export default function Welcome({ auth }) {
                                         onClick={() => setSelectedMeter(1)}
                                         className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all ${
                                             selectedMeter === 1
-                                                ? 'bg-white text-sky-700 shadow-sm border border-slate-200/80'
+                                                ? 'bg-white text-indigo-700 shadow-sm border border-slate-200/80'
                                                 : 'text-slate-600 hover:text-slate-900'
                                         }`}
                                     >
-                                        <span className={`h-2 w-2 rounded-full ${selectedMeter === 1 ? 'bg-sky-500 animate-pulse' : 'bg-slate-400'}`}></span>
-                                    <span>Panel Distribusi AC (COM Kecil)</span>
+                                        <span className={`h-2 w-2 rounded-full ${selectedMeter === 1 ? 'bg-indigo-500 animate-pulse' : 'bg-slate-400'}`}></span>
+                                        <span>Panel A (COM Besar)</span>
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => setSelectedMeter(2)}
                                         className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all ${
                                             selectedMeter === 2
-                                                ? 'bg-white text-indigo-700 shadow-sm border border-slate-200/80'
+                                                ? 'bg-white text-sky-700 shadow-sm border border-slate-200/80'
                                                 : 'text-slate-600 hover:text-slate-900'
                                         }`}
                                     >
-                                        <span className={`h-2 w-2 rounded-full ${selectedMeter === 2 ? 'bg-indigo-500 animate-pulse' : 'bg-slate-400'}`}></span>
-                                        <span>Panel LVMDP (COM Besar)</span>
+                                        <span className={`h-2 w-2 rounded-full ${selectedMeter === 2 ? 'bg-sky-500 animate-pulse' : 'bg-slate-400'}`}></span>
+                                        <span>Panel B (COM Kecil)</span>
                                     </button>
                                 </div>
                             </div>

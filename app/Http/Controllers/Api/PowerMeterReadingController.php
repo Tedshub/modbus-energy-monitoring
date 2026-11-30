@@ -186,20 +186,22 @@ class PowerMeterReadingController extends Controller
 
         $panelsMeta = [
             'ac' => [
-                'name' => 'Panel Distribusi AC',
-                'device_name' => 'Panel Distribusi AC',
+                'name' => 'Panel B',
+                'device_name' => 'Panel B',
+                'device_names' => ['Panel B', 'Panel Distribusi AC'],
                 'slave_id' => 1,
                 'port' => 'COM3',
                 'color' => '#0284c7', // Sky-600
-                'badge' => 'COM Kecil (Beban AC)',
+                'badge' => 'COM Kecil (Panel B)',
             ],
             'lvmdp' => [
-                'name' => 'Panel LVMDP',
-                'device_name' => 'Panel LVMDP',
+                'name' => 'Panel A',
+                'device_name' => 'Panel A',
+                'device_names' => ['Panel A', 'Panel LVMDP'],
                 'slave_id' => 2,
                 'port' => 'COM8',
                 'color' => '#6366f1', // Indigo-500
-                'badge' => 'COM Besar (Main Intake)',
+                'badge' => 'COM Besar (Panel A)',
             ],
         ];
 
@@ -278,7 +280,7 @@ class PowerMeterReadingController extends Controller
 
         foreach ($panelsMeta as $panelKey => $meta) {
             $readings = PowerMeterReading::query()
-                ->where('device_name', $meta['device_name'])
+                ->whereIn('device_name', $meta['device_names'] ?? [$meta['device_name']])
                 ->whereBetween('recorded_at', [$startDate, $endDate])
                 ->get([
                     'id',

@@ -17,7 +17,7 @@ class PowerMeterReadingSeeder extends Seeder
         // Konfigurasi 2 panel listrik sesuai arsitektur dual power meter SICEKEL
         $panels = [
             [
-                'device_name' => 'Panel Distribusi AC',
+                'device_name' => 'Panel B',
                 'slave_id'    => 1,
                 'port'        => 'COM3',
                 'base_v'      => 221.5,
@@ -28,7 +28,7 @@ class PowerMeterReadingSeeder extends Seeder
                 'pf_max'      => 0.97,
             ],
             [
-                'device_name' => 'Panel LVMDP',
+                'device_name' => 'Panel A',
                 'slave_id'    => 2,
                 'port'        => 'COM8',
                 'base_v'      => 228.0,
@@ -45,33 +45,33 @@ class PowerMeterReadingSeeder extends Seeder
 
         // Helper untuk generate 1 pembacaan realistis
         $generateReading = function (array $panel, Carbon $timestamp, float $loadMultiplier = 1.0) {
-            $vR = round($panel['base_v'] + (mt_rand(-100, 100) / 100 * $panel['v_jitter']), 2);
-            $vS = round($panel['base_v'] + (mt_rand(-100, 100) / 100 * $panel['v_jitter']), 2);
-            $vT = round($panel['base_v'] + (mt_rand(-100, 100) / 100 * $panel['v_jitter']), 2);
+            $vR = round($panel['base_v'] + (mt_rand(-100, 100) / 100 * $panel['v_jitter']), 1);
+            $vS = round($panel['base_v'] + (mt_rand(-100, 100) / 100 * $panel['v_jitter']), 1);
+            $vT = round($panel['base_v'] + (mt_rand(-100, 100) / 100 * $panel['v_jitter']), 1);
 
-            $aR = round(max(0.5, ($panel['base_a'] + (mt_rand(-100, 100) / 100 * $panel['a_jitter'])) * $loadMultiplier), 3);
-            $aS = round(max(0.5, ($panel['base_a'] + (mt_rand(-100, 100) / 100 * $panel['a_jitter'])) * $loadMultiplier), 3);
-            $aT = round(max(0.5, ($panel['base_a'] + (mt_rand(-100, 100) / 100 * $panel['a_jitter'])) * $loadMultiplier), 3);
+            $aR = round(max(0.5, ($panel['base_a'] + (mt_rand(-100, 100) / 100 * $panel['a_jitter'])) * $loadMultiplier), 1);
+            $aS = round(max(0.5, ($panel['base_a'] + (mt_rand(-100, 100) / 100 * $panel['a_jitter'])) * $loadMultiplier), 1);
+            $aT = round(max(0.5, ($panel['base_a'] + (mt_rand(-100, 100) / 100 * $panel['a_jitter'])) * $loadMultiplier), 1);
 
             $pfR = round(mt_rand((int) ($panel['pf_min'] * 1000), (int) ($panel['pf_max'] * 1000)) / 1000, 3);
             $pfS = round(mt_rand((int) ($panel['pf_min'] * 1000), (int) ($panel['pf_max'] * 1000)) / 1000, 3);
             $pfT = round(mt_rand((int) ($panel['pf_min'] * 1000), (int) ($panel['pf_max'] * 1000)) / 1000, 3);
             $pfTotal = round(($pfR + $pfS + $pfT) / 3, 3);
 
-            $kvaR = round(($vR * $aR) / 1000, 3);
-            $kvaS = round(($vS * $aS) / 1000, 3);
-            $kvaT = round(($vT * $aT) / 1000, 3);
-            $kvaTotal = round($kvaR + $kvaS + $kvaT, 3);
+            $kvaR = round(($vR * $aR) / 1000, 2);
+            $kvaS = round(($vS * $aS) / 1000, 2);
+            $kvaT = round(($vT * $aT) / 1000, 2);
+            $kvaTotal = round($kvaR + $kvaS + $kvaT, 2);
 
-            $kwR = round($kvaR * $pfR, 3);
-            $kwS = round($kvaS * $pfS, 3);
-            $kwT = round($kvaT * $pfT, 3);
-            $kwTotal = round($kwR + $kwS + $kwT, 3);
+            $kwR = round($kvaR * $pfR, 2);
+            $kwS = round($kvaS * $pfS, 2);
+            $kwT = round($kvaT * $pfT, 2);
+            $kwTotal = round($kwR + $kwS + $kwT, 2);
 
-            $kvarR = round(sqrt(max(0, ($kvaR ** 2) - ($kwR ** 2))), 3);
-            $kvarS = round(sqrt(max(0, ($kvaS ** 2) - ($kwS ** 2))), 3);
-            $kvarT = round(sqrt(max(0, ($kvaT ** 2) - ($kwT ** 2))), 3);
-            $kvarTotal = round($kvarR + $kvarS + $kvarT, 3);
+            $kvarR = round(sqrt(max(0, ($kvaR ** 2) - ($kwR ** 2))), 2);
+            $kvarS = round(sqrt(max(0, ($kvaS ** 2) - ($kwS ** 2))), 2);
+            $kvarT = round(sqrt(max(0, ($kvaT ** 2) - ($kwT ** 2))), 2);
+            $kvarTotal = round($kvarR + $kvarS + $kvarT, 2);
 
             $freq = round(50.0 + (mt_rand(-12, 12) / 100), 2);
 
@@ -83,9 +83,21 @@ class PowerMeterReadingSeeder extends Seeder
                 'A_R'        => $aR,
                 'A_S'        => $aS,
                 'A_T'        => $aT,
+                'kW_R'       => $kwR,
+                'kW_S'       => $kwS,
+                'kW_T'       => $kwT,
                 'kW_Total'   => $kwTotal,
+                'kVA_R'      => $kvaR,
+                'kVA_S'      => $kvaS,
+                'kVA_T'      => $kvaT,
                 'kVA_Total'  => $kvaTotal,
+                'kVAR_R'     => $kvarR,
+                'kVAR_S'     => $kvarS,
+                'kVAR_T'     => $kvarT,
                 'kVAR_Total' => $kvarTotal,
+                'PF_R'       => $pfR,
+                'PF_S'       => $pfS,
+                'PF_T'       => $pfT,
                 'PF_Total'   => $pfTotal,
                 'Freq'       => $freq,
                 'device_name' => $panel['device_name'],
@@ -165,7 +177,7 @@ class PowerMeterReadingSeeder extends Seeder
 
         // Update status perangkat agar sinkron dan online
         if (class_exists(DeviceStatus::class)) {
-            DeviceStatus::recordHeartbeat('Panel Distribusi AC', '192.168.1.92');
+            DeviceStatus::recordHeartbeat('Panel B', '192.168.1.92');
             DeviceStatus::recordSync();
         }
     }

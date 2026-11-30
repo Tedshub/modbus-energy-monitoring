@@ -94,8 +94,8 @@ class KwhMonthController extends Controller
         for ($m = 1; $m <= 12; $m++) {
             $monthData = $grouped->get($m, collect());
 
-            $acItem = $monthData->firstWhere('device_name', 'Panel Distribusi AC');
-            $lvmdpItem = $monthData->firstWhere('device_name', 'Panel LVMDP');
+            $acItem = $monthData->first(fn ($i) => in_array($i->device_name, ['Panel B', 'Panel Distribusi AC']));
+            $lvmdpItem = $monthData->first(fn ($i) => in_array($i->device_name, ['Panel A', 'Panel LVMDP']));
 
             $acKwh = $acItem ? (float) $acItem->sum_kw : 0.0;
             $lvmdpKwh = $lvmdpItem ? (float) $lvmdpItem->sum_kw : 0.0;
@@ -170,14 +170,14 @@ class KwhMonthController extends Controller
                 'has_data' => $totalCount > 0,
                 'panels' => [
                     'ac' => [
-                        'name' => 'Panel Distribusi AC',
+                        'name' => 'Panel B',
                         'kwh' => round($acKwh, 3),
                         'count' => $acCount,
                         'avg_kw' => round($acAvgKw, 3),
                         'max_kw' => round($acItem ? (float) $acItem->max_kw : 0.0, 3),
                     ],
                     'lvmdp' => [
-                        'name' => 'Panel LVMDP',
+                        'name' => 'Panel A',
                         'kwh' => round($lvmdpKwh, 3),
                         'count' => $lvmdpCount,
                         'avg_kw' => round($lvmdpAvgKw, 3),

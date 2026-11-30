@@ -39,7 +39,7 @@
             border: 1px solid #e2e8f0;
             border-radius: 4px;
             padding: 8px 12px;
-            margin-bottom: 14px;
+            margin-bottom: 12px;
         }
         .meta-table {
             width: 100%;
@@ -62,15 +62,15 @@
         /* KPI Summary Cards */
         .kpi-row {
             width: 100%;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
             border-collapse: separate;
-            border-spacing: 6px;
+            border-spacing: 5px;
         }
         .kpi-card {
             background-color: #ffffff;
             border: 1px solid #cbd5e1;
             border-radius: 4px;
-            padding: 6px 10px;
+            padding: 5px 8px;
             text-align: center;
         }
         .kpi-title {
@@ -81,7 +81,7 @@
             margin-bottom: 2px;
         }
         .kpi-val {
-            font-size: 11pt;
+            font-size: 10.5pt;
             font-weight: bold;
             color: #0284c7;
         }
@@ -90,7 +90,7 @@
         .section-header {
             padding: 6px 10px;
             border-radius: 4px;
-            margin: 14px 0 8px 0;
+            margin: 12px 0 6px 0;
             color: #ffffff;
             font-weight: bold;
             font-size: 9.5pt;
@@ -101,42 +101,63 @@
         .section-lvmdp {
             background-color: #4f46e5; /* Indigo 600 */
         }
+        .sub-heading {
+            font-size: 8pt;
+            font-weight: bold;
+            color: #334155;
+            margin: 8px 0 4px 0;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        .notice-box {
+            background-color: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 4px;
+            padding: 5px 8px;
+            margin: 6px 0 8px 0;
+            font-size: 7pt;
+            color: #166534;
+            line-height: 1.35;
+        }
 
         /* Data Tables */
-        table.data-table {
+        .data-table {
             width: 100%;
             border-collapse: collapse;
             font-size: 7pt;
-            margin-bottom: 15px;
+            margin-bottom: 12px;
         }
-        table.data-table th, table.data-table td {
+        .data-table th, .data-table td {
             border: 1px solid #cbd5e1;
             padding: 3px 4px;
             text-align: right;
-            vertical-align: middle;
         }
-        table.data-table th {
+        .data-table th {
             font-weight: bold;
-            color: #0f172a;
-            background-color: #f1f5f9;
             text-align: center;
+            background-color: #f1f5f9;
+            color: #334155;
+            font-size: 6.5pt;
         }
-        /* Group Header Row */
-        .grp-id { background-color: #e2e8f0; color: #1e293b; }
-        .grp-v { background-color: #bae6fd; color: #0369a1; }
-        .grp-a { background-color: #fef08a; color: #854d0e; }
-        .grp-kw { background-color: #a7f3d0; color: #065f46; }
-        .grp-kva { background-color: #bfdbfe; color: #1e40af; }
-        .grp-kvar { background-color: #ddd6fe; color: #5b21b6; }
-        .grp-pf { background-color: #99f6e4; color: #115e59; }
-        .grp-hz { background-color: #fecdd3; color: #9f1239; }
-
-        table.data-table tr:nth-child(even) td {
+        .data-table thead tr:first-child th {
+            font-size: 7pt;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        .data-table tbody tr:nth-child(even) {
             background-color: #f8fafc;
         }
+
+        /* Group Headers */
+        .grp-id { background-color: #e2e8f0 !important; color: #1e293b !important; }
+        .grp-v { background-color: #e0f2fe !important; color: #0369a1 !important; }
+        .grp-a { background-color: #fef9c3 !important; color: #854d0e !important; }
+        .grp-kw { background-color: #d1fae5 !important; color: #065f46 !important; }
+        .grp-kva { background-color: #ede9fe !important; color: #5b21b6 !important; }
+        .grp-pf { background-color: #ccfbf1 !important; color: #115e59 !important; }
+
         .text-center { text-align: center !important; }
         .text-left { text-align: left !important; }
-        .text-right { text-align: right !important; }
         .font-bold { font-weight: bold; }
 
         .page-break {
@@ -183,21 +204,21 @@
                 <td class="meta-label">Filter Panel:</td>
                 <td class="meta-value">
                     @if($panel === 'both')
-                        <strong>Kedua Panel (Panel Distribusi AC & Panel LVMDP)</strong>
+                        <strong>Kedua Panel (Panel A & Panel B)</strong>
                     @elseif($panel === 'ac')
-                        <strong>Panel Distribusi AC (COM3)</strong>
+                        <strong>Panel B (COM3)</strong>
                     @else
-                        <strong>Panel LVMDP (COM)</strong>
+                        <strong>Panel A (COM8)</strong>
                     @endif
                 </td>
                 <td class="meta-label">Periode Data:</td>
                 <td class="meta-value"><strong>{{ $periodText }}</strong></td>
             </tr>
             <tr>
-                <td class="meta-label">Total Data AC:</td>
-                <td class="meta-value">{{ $acData->count() }} baris tercatat</td>
-                <td class="meta-label">Total Data LVMDP:</td>
-                <td class="meta-value">{{ $lvmdpData->count() }} baris tercatat</td>
+                <td class="meta-label">Total Data Panel B:</td>
+                <td class="meta-value"><strong>{{ number_format($acTotalCount ?? $acData->count(), 0, '.', ',') }}</strong> baris tercatat</td>
+                <td class="meta-label">Total Data Panel A:</td>
+                <td class="meta-value"><strong>{{ number_format($lvmdpTotalCount ?? $lvmdpData->count(), 0, '.', ',') }}</strong> baris tercatat</td>
             </tr>
         </table>
     </div>
@@ -208,10 +229,10 @@
         };
     @endphp
 
-    {{-- ==================== TABEL PANEL AC ==================== --}}
+    {{-- ==================== TABEL PANEL B ==================== --}}
     @if($panel === 'ac' || $panel === 'both')
         <div class="section-header section-ac">
-            Panel Distribusi AC (Slave ID: 1 &bull; Modbus Port COM3) — {{ $acData->count() }} Baris
+            Panel B (Slave ID: 1 &bull; Modbus Port COM3) — {{ number_format($acTotalCount ?? $acData->count(), 0, '.', ',') }} Baris
         </div>
 
         @if($acStats)
@@ -251,6 +272,44 @@
             </table>
         @endif
 
+        {{-- Ringkasan Agregasi Harian (Bila data spans multiple days) --}}
+        @if(isset($acDailySummary) && $acDailySummary->isNotEmpty() && $acDailySummary->count() > 1)
+            <div class="sub-heading">Ringkasan Agregasi Harian (Panel B)</div>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th class="grp-id" style="width: 14%;">Tanggal</th>
+                        <th class="grp-id" style="width: 10%;">Jml Sampel</th>
+                        <th class="grp-v" style="width: 14%;">Rata-rata Tegangan</th>
+                        <th class="grp-a" style="width: 14%;">Rata-rata Arus</th>
+                        <th class="grp-kw" style="width: 16%;">Daya Rata-rata (kW)</th>
+                        <th class="grp-kw" style="width: 16%;">Daya Puncak (kW)</th>
+                        <th class="grp-pf" style="width: 16%;">Power Factor (Cos φ)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($acDailySummary as $day)
+                        <tr>
+                            <td class="text-center font-bold">{{ \Carbon\Carbon::parse($day['date'])->translatedFormat('d/m/Y') }}</td>
+                            <td class="text-center">{{ number_format($day['count'], 0, '.', ',') }}</td>
+                            <td>{{ $formatNum($day['avg_v'], 1) }} V</td>
+                            <td>{{ $formatNum($day['avg_a'], 1) }} A</td>
+                            <td class="font-bold">{{ $formatNum($day['avg_kw'], 2) }} kW</td>
+                            <td>{{ $formatNum($day['max_kw'], 2) }} kW</td>
+                            <td class="text-center">{{ $formatNum($day['avg_pf'], 3) }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
+
+        @if(!empty($isAcTruncated))
+            <div class="notice-box">
+                <strong>Catatan Efisiensi:</strong> Dokumen PDF ini menyajikan statistik komprehensif & ringkasan harian dari seluruh <strong>{{ number_format($acTotalCount, 0, '.', ',') }}</strong> baris data. Tabel sampel log di bawah menampilkan <strong>{{ $maxPdfRows }} baris data terbaru</strong> demi kecepatan render. Untuk mengolah seluruh <strong>{{ number_format($acTotalCount, 0, '.', ',') }}</strong> baris data mentah secara lengkap, silakan unduh format <strong>Excel (.xlsx)</strong> atau <strong>CSV</strong>.
+            </div>
+        @endif
+
+        <div class="sub-heading">Sampel Rincian Telemetri Mentah (Panel B)</div>
         <table class="data-table">
             <thead>
                 <tr>
@@ -288,9 +347,9 @@
                         <td>{{ $formatNum($row->v_r, 1) }}</td>
                         <td>{{ $formatNum($row->v_s, 1) }}</td>
                         <td>{{ $formatNum($row->v_t, 1) }}</td>
-                        <td>{{ $formatNum($row->a_r, 2) }}</td>
-                        <td>{{ $formatNum($row->a_s, 2) }}</td>
-                        <td>{{ $formatNum($row->a_t, 2) }}</td>
+                        <td>{{ $formatNum($row->a_r, 1) }}</td>
+                        <td>{{ $formatNum($row->a_s, 1) }}</td>
+                        <td>{{ $formatNum($row->a_t, 1) }}</td>
                         <td>{{ $formatNum($row->kw_r, 2) }}</td>
                         <td>{{ $formatNum($row->kw_s, 2) }}</td>
                         <td>{{ $formatNum($row->kw_t, 2) }}</td>
@@ -298,12 +357,12 @@
                         <td>{{ $formatNum($row->kva_total, 2) }}</td>
                         <td>{{ $formatNum($row->kvar_total, 2) }}</td>
                         <td>{{ $formatNum($row->pf_total, 3) }}</td>
-                        <td>{{ $formatNum($row->freq, 1) }}</td>
+                        <td>{{ $formatNum($row->freq, 2) }}</td>
                     </tr>
                 @empty
                     <tr>
                         <td colspan="16" class="text-center" style="padding: 14px; color: #94a3b8;">
-                            Tidak ada data untuk Panel Distribusi AC pada rentang waktu yang dipilih.
+                            Tidak ada data untuk Panel B pada rentang waktu yang dipilih.
                         </td>
                     </tr>
                 @endforelse
@@ -316,10 +375,10 @@
         <div class="page-break"></div>
     @endif
 
-    {{-- ==================== TABEL PANEL LVMDP ==================== --}}
+    {{-- ==================== TABEL PANEL A ==================== --}}
     @if($panel === 'lvmdp' || $panel === 'both')
         <div class="section-header section-lvmdp">
-            Panel LVMDP (Low Voltage Main Distribution Panel) — {{ $lvmdpData->count() }} Baris
+            Panel A (Slave ID: 2 &bull; Modbus Port COM8) — {{ number_format($lvmdpTotalCount ?? $lvmdpData->count(), 0, '.', ',') }} Baris
         </div>
 
         @if($lvmdpStats)
@@ -359,6 +418,44 @@
             </table>
         @endif
 
+        {{-- Ringkasan Agregasi Harian (Bila data spans multiple days) --}}
+        @if(isset($lvmdpDailySummary) && $lvmdpDailySummary->isNotEmpty() && $lvmdpDailySummary->count() > 1)
+            <div class="sub-heading">Ringkasan Agregasi Harian (Panel A)</div>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th class="grp-id" style="width: 14%;">Tanggal</th>
+                        <th class="grp-id" style="width: 10%;">Jml Sampel</th>
+                        <th class="grp-v" style="width: 14%;">Rata-rata Tegangan</th>
+                        <th class="grp-a" style="width: 14%;">Rata-rata Arus</th>
+                        <th class="grp-kw" style="width: 16%;">Daya Rata-rata (kW)</th>
+                        <th class="grp-kw" style="width: 16%;">Daya Puncak (kW)</th>
+                        <th class="grp-pf" style="width: 16%;">Power Factor (Cos φ)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($lvmdpDailySummary as $day)
+                        <tr>
+                            <td class="text-center font-bold">{{ \Carbon\Carbon::parse($day['date'])->translatedFormat('d/m/Y') }}</td>
+                            <td class="text-center">{{ number_format($day['count'], 0, '.', ',') }}</td>
+                            <td>{{ $formatNum($day['avg_v'], 1) }} V</td>
+                            <td>{{ $formatNum($day['avg_a'], 1) }} A</td>
+                            <td class="font-bold">{{ $formatNum($day['avg_kw'], 2) }} kW</td>
+                            <td>{{ $formatNum($day['max_kw'], 2) }} kW</td>
+                            <td class="text-center">{{ $formatNum($day['avg_pf'], 3) }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
+
+        @if(!empty($isLvmdpTruncated))
+            <div class="notice-box">
+                <strong>Catatan Efisiensi:</strong> Dokumen PDF ini menyajikan statistik komprehensif & ringkasan harian dari seluruh <strong>{{ number_format($lvmdpTotalCount, 0, '.', ',') }}</strong> baris data. Tabel sampel log di bawah menampilkan <strong>{{ $maxPdfRows }} baris data terbaru</strong> demi kecepatan render. Untuk mengolah seluruh <strong>{{ number_format($lvmdpTotalCount, 0, '.', ',') }}</strong> baris data mentah secara lengkap, silakan unduh format <strong>Excel (.xlsx)</strong> atau <strong>CSV</strong>.
+            </div>
+        @endif
+
+        <div class="sub-heading">Sampel Rincian Telemetri Mentah (Panel A)</div>
         <table class="data-table">
             <thead>
                 <tr>
@@ -396,9 +493,9 @@
                         <td>{{ $formatNum($row->v_r, 1) }}</td>
                         <td>{{ $formatNum($row->v_s, 1) }}</td>
                         <td>{{ $formatNum($row->v_t, 1) }}</td>
-                        <td>{{ $formatNum($row->a_r, 2) }}</td>
-                        <td>{{ $formatNum($row->a_s, 2) }}</td>
-                        <td>{{ $formatNum($row->a_t, 2) }}</td>
+                        <td>{{ $formatNum($row->a_r, 1) }}</td>
+                        <td>{{ $formatNum($row->a_s, 1) }}</td>
+                        <td>{{ $formatNum($row->a_t, 1) }}</td>
                         <td>{{ $formatNum($row->kw_r, 2) }}</td>
                         <td>{{ $formatNum($row->kw_s, 2) }}</td>
                         <td>{{ $formatNum($row->kw_t, 2) }}</td>
@@ -406,12 +503,12 @@
                         <td>{{ $formatNum($row->kva_total, 2) }}</td>
                         <td>{{ $formatNum($row->kvar_total, 2) }}</td>
                         <td>{{ $formatNum($row->pf_total, 3) }}</td>
-                        <td>{{ $formatNum($row->freq, 1) }}</td>
+                        <td>{{ $formatNum($row->freq, 2) }}</td>
                     </tr>
                 @empty
                     <tr>
                         <td colspan="16" class="text-center" style="padding: 14px; color: #94a3b8;">
-                            Tidak ada data untuk Panel LVMDP pada rentang waktu yang dipilih.
+                            Tidak ada data untuk Panel A pada rentang waktu yang dipilih.
                         </td>
                     </tr>
                 @endforelse

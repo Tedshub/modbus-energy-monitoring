@@ -93,7 +93,7 @@ export default function KwhMonth({
                 avgMonthlyKwh: avg,
                 peakMonth: peakM,
                 peakVal: peakVal,
-                label: 'Panel Distribusi AC',
+                label: 'Panel B',
             };
         } else if (activePanelFilter === 'lvmdp') {
             const activeCards = cards.filter((c) => (c.panels?.lvmdp?.count || 0) > 0);
@@ -112,7 +112,7 @@ export default function KwhMonth({
                 avgMonthlyKwh: avg,
                 peakMonth: peakM,
                 peakVal: peakVal,
-                label: 'Panel LVMDP',
+                label: 'Panel A',
             };
         }
         return {
@@ -256,7 +256,7 @@ export default function KwhMonth({
                                 <Info className="h-4 w-4" />
                             </div>
                             <p className="text-xs text-slate-600 leading-relaxed">
-                                Halaman ini menampilkan <strong>12 kartu bulan (Januari – Desember)</strong> untuk Tahun <strong>{selectedYear}</strong>. Total kWh diakumulasi dari pembacaan <em>kW Total</em> sensor telemetri <em>Panel Distribusi AC</em> dan <em>Panel LVMDP</em>.
+                                Halaman ini menampilkan <strong>12 kartu bulan (Januari – Desember)</strong> untuk Tahun <strong>{selectedYear}</strong>. Total kWh diakumulasi dari pembacaan <em>kW Total</em> sensor telemetri <em>Panel B</em> dan <em>Panel A</em>.
                             </p>
                         </div>
 
@@ -276,18 +276,6 @@ export default function KwhMonth({
                             </button>
                             <button
                                 type="button"
-                                onClick={() => setActivePanelFilter('ac')}
-                                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                                    activePanelFilter === 'ac'
-                                        ? 'bg-white text-sky-700 shadow-xs'
-                                        : 'text-slate-600 hover:text-sky-700'
-                                }`}
-                            >
-                                <Snowflake className="h-3.5 w-3.5 text-sky-600" />
-                                <span>Panel AC</span>
-                            </button>
-                            <button
-                                type="button"
                                 onClick={() => setActivePanelFilter('lvmdp')}
                                 className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                                     activePanelFilter === 'lvmdp'
@@ -296,7 +284,19 @@ export default function KwhMonth({
                                 }`}
                             >
                                 <Factory className="h-3.5 w-3.5 text-indigo-600" />
-                                <span>Panel LVMDP</span>
+                                <span>Panel A</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setActivePanelFilter('ac')}
+                                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                                    activePanelFilter === 'ac'
+                                        ? 'bg-white text-sky-700 shadow-xs'
+                                        : 'text-slate-600 hover:text-sky-700'
+                                }`}
+                            >
+                                <Snowflake className="h-3.5 w-3.5 text-sky-600" />
+                                <span>Panel B</span>
                             </button>
                         </div>
                     </div>
@@ -401,8 +401,8 @@ export default function KwhMonth({
                                 </div>
                             </div>
                             <div className="mt-3 flex flex-col gap-0.5 text-xs text-slate-500 border-t border-slate-100 pt-2.5">
-                                <span className="text-sky-700 font-medium truncate">AC: {fmtNum(summary.annual_ac_kwh, 1)} kWh</span>
-                                <span className="text-indigo-700 font-medium truncate">LVMDP: {fmtNum(summary.annual_lvmdp_kwh, 1)} kWh</span>
+                                <span className="text-indigo-700 font-medium truncate">Panel A: {fmtNum(summary.annual_lvmdp_kwh, 1)} kWh</span>
+                                <span className="text-sky-700 font-medium truncate">Panel B: {fmtNum(summary.annual_ac_kwh, 1)} kWh</span>
                             </div>
                         </div>
                     </div>
@@ -491,8 +491,8 @@ export default function KwhMonth({
                                                     {activePanelFilter === 'all'
                                                         ? 'Total Pembacaan Energi'
                                                         : activePanelFilter === 'ac'
-                                                        ? 'Energi Panel AC'
-                                                        : 'Energi Panel LVMDP'}
+                                                        ? 'Energi Panel B'
+                                                        : 'Energi Panel A'}
                                                 </div>
                                                 <div className="mt-1.5">
                                                     <div className={`text-2xl font-black tracking-tight break-words ${
@@ -528,27 +528,27 @@ export default function KwhMonth({
                                                 )}
                                             </div>
 
-                                            {/* Breakdown Per Panel (AC & LVMDP) */}
+                                            {/* Breakdown Per Panel (Panel A & Panel B) */}
                                             <div className="mt-3.5 space-y-2">
-                                                <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 text-xs rounded-lg px-2.5 py-1.5 bg-sky-50/60 border border-sky-100/80">
-                                                    <div className="flex items-center gap-1.5">
-                                                        <Snowflake className="h-3.5 w-3.5 text-sky-600 shrink-0" />
-                                                        <span className="font-medium text-sky-900">Panel AC:</span>
-                                                    </div>
-                                                    <div className="text-left sm:text-right font-mono">
-                                                        <span className="font-bold text-sky-950">{fmtNum(card.panels?.ac?.kwh, 2)}</span>
-                                                        <span className="text-[10px] font-semibold text-sky-700 ml-1">kWh</span>
-                                                    </div>
-                                                </div>
-
                                                 <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 text-xs rounded-lg px-2.5 py-1.5 bg-indigo-50/60 border border-indigo-100/80">
                                                     <div className="flex items-center gap-1.5">
                                                         <Factory className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
-                                                        <span className="font-medium text-indigo-900">Panel LVMDP:</span>
+                                                        <span className="font-medium text-indigo-900">Panel A:</span>
                                                     </div>
                                                     <div className="text-left sm:text-right font-mono">
                                                         <span className="font-bold text-indigo-950">{fmtNum(card.panels?.lvmdp?.kwh, 2)}</span>
                                                         <span className="text-[10px] font-semibold text-indigo-700 ml-1">kWh</span>
+                                                    </div>
+                                                </div>
+
+                                                <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 text-xs rounded-lg px-2.5 py-1.5 bg-sky-50/60 border border-sky-100/80">
+                                                    <div className="flex items-center gap-1.5">
+                                                        <Snowflake className="h-3.5 w-3.5 text-sky-600 shrink-0" />
+                                                        <span className="font-medium text-sky-900">Panel B:</span>
+                                                    </div>
+                                                    <div className="text-left sm:text-right font-mono">
+                                                        <span className="font-bold text-sky-950">{fmtNum(card.panels?.ac?.kwh, 2)}</span>
+                                                        <span className="text-[10px] font-semibold text-sky-700 ml-1">kWh</span>
                                                     </div>
                                                 </div>
                                             </div>
@@ -695,56 +695,13 @@ export default function KwhMonth({
                                     Kontribusi Masing-Masing Panel Listrik
                                 </h4>
                                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                    {/* Panel Distribusi AC */}
-                                    <div className="rounded-xl border border-sky-200/80 bg-sky-50/40 p-3.5">
-                                        <div className="flex items-center justify-between">
-                                            <div className="flex items-center gap-1.5">
-                                                <Snowflake className="h-4 w-4 text-sky-600" />
-                                                <span className="text-xs font-bold text-sky-900">
-                                                    Panel Distribusi AC
-                                                </span>
-                                            </div>
-                                            <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-semibold text-sky-800">
-                                                Slave 1
-                                            </span>
-                                        </div>
-                                        <div className="mt-2.5">
-                                            <div className="text-xl font-bold text-sky-950 break-words">
-                                                {fmtNum(selectedMonthModal.panels?.ac?.kwh, 3)}
-                                            </div>
-                                            <div className="text-xs font-semibold text-sky-700 mt-0.5">
-                                                kWh
-                                            </div>
-                                        </div>
-                                        <div className="mt-2 space-y-1 text-[11px] text-slate-600 border-t border-sky-100 pt-2">
-                                            <div className="flex justify-between">
-                                                <span>Daya Rata-Rata:</span>
-                                                <span className="font-semibold text-slate-800">
-                                                    {fmtNum(selectedMonthModal.panels?.ac?.avg_kw, 3)} kW
-                                                </span>
-                                            </div>
-                                            <div className="flex justify-between">
-                                                <span>Daya Puncak:</span>
-                                                <span className="font-semibold text-slate-800">
-                                                    {fmtNum(selectedMonthModal.panels?.ac?.max_kw, 3)} kW
-                                                </span>
-                                            </div>
-                                            <div className="flex justify-between">
-                                                <span>Jumlah Log:</span>
-                                                <span className="font-semibold text-slate-800">
-                                                    {selectedMonthModal.panels?.ac?.count || 0} data
-                                                </span>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {/* Panel LVMDP */}
+                                    {/* Panel A */}
                                     <div className="rounded-xl border border-indigo-200/80 bg-indigo-50/40 p-3.5">
                                         <div className="flex items-center justify-between">
                                             <div className="flex items-center gap-1.5">
                                                 <Factory className="h-4 w-4 text-indigo-600" />
                                                 <span className="text-xs font-bold text-indigo-900">
-                                                    Panel LVMDP
+                                                    Panel A
                                                 </span>
                                             </div>
                                             <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-semibold text-indigo-800">
@@ -776,6 +733,49 @@ export default function KwhMonth({
                                                 <span>Jumlah Log:</span>
                                                 <span className="font-semibold text-slate-800">
                                                     {selectedMonthModal.panels?.lvmdp?.count || 0} data
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Panel B */}
+                                    <div className="rounded-xl border border-sky-200/80 bg-sky-50/40 p-3.5">
+                                        <div className="flex items-center justify-between">
+                                            <div className="flex items-center gap-1.5">
+                                                <Snowflake className="h-4 w-4 text-sky-600" />
+                                                <span className="text-xs font-bold text-sky-900">
+                                                    Panel B
+                                                </span>
+                                            </div>
+                                            <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-semibold text-sky-800">
+                                                Slave 1
+                                            </span>
+                                        </div>
+                                        <div className="mt-2.5">
+                                            <div className="text-xl font-bold text-sky-950 break-words">
+                                                {fmtNum(selectedMonthModal.panels?.ac?.kwh, 3)}
+                                            </div>
+                                            <div className="text-xs font-semibold text-sky-700 mt-0.5">
+                                                kWh
+                                            </div>
+                                        </div>
+                                        <div className="mt-2 space-y-1 text-[11px] text-slate-600 border-t border-sky-100 pt-2">
+                                            <div className="flex justify-between">
+                                                <span>Daya Rata-Rata:</span>
+                                                <span className="font-semibold text-slate-800">
+                                                    {fmtNum(selectedMonthModal.panels?.ac?.avg_kw, 3)} kW
+                                                </span>
+                                            </div>
+                                            <div className="flex justify-between">
+                                                <span>Daya Puncak:</span>
+                                                <span className="font-semibold text-slate-800">
+                                                    {fmtNum(selectedMonthModal.panels?.ac?.max_kw, 3)} kW
+                                                </span>
+                                            </div>
+                                            <div className="flex justify-between">
+                                                <span>Jumlah Log:</span>
+                                                <span className="font-semibold text-slate-800">
+                                                    {selectedMonthModal.panels?.ac?.count || 0} data
                                                 </span>
                                             </div>
                                         </div>

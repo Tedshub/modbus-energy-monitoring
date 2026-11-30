@@ -259,35 +259,16 @@ export default function Dashboard() {
                                 <span className="text-sm font-semibold text-slate-500">kW</span>
                             </div>
                             <div className="mt-1 flex items-center gap-2 text-xs text-slate-500">
-                                <span>AC ({acPanel?.summary?.avg_kw || 0} kW)</span>
+                                <span>Panel A ({lvmdpPanel?.summary?.avg_kw || 0} kW)</span>
                                 <span>+</span>
-                                <span>LVMDP ({lvmdpPanel?.summary?.avg_kw || 0} kW)</span>
+                                <span>Panel B ({acPanel?.summary?.avg_kw || 0} kW)</span>
                             </div>
                         </div>
 
-                        {/* Panel AC Average */}
-                        <div className="rounded-2xl border border-sky-200/90 bg-sky-50/40 p-5 shadow-xs">
-                            <div className="flex items-center justify-between">
-                                <span className="text-xs font-bold uppercase tracking-wider text-sky-700">Rata-Rata Panel Distribusi AC</span>
-                                <span className="rounded-lg bg-sky-100 p-2 text-sky-700">
-                                    <Snowflake className="h-4 w-4" />
-                                </span>
-                            </div>
-                            <div className="mt-3 flex items-baseline gap-2">
-                                <span className="text-3xl font-extrabold text-sky-950">
-                                    {acPanel?.summary?.avg_kw?.toFixed(3) || '—'}
-                                </span>
-                                <span className="text-sm font-semibold text-sky-700">kW</span>
-                            </div>
-                            <div className="mt-1 text-xs text-sky-700">
-                                Tegangan: <strong>{acPanel?.summary?.avg_voltage?.toFixed(1) || '—'} V</strong> &bull; Arus: <strong>{acPanel?.summary?.avg_current?.toFixed(2) || '—'} A</strong>
-                            </div>
-                        </div>
-
-                        {/* Panel LVMDP Average */}
+                        {/* Panel A Average */}
                         <div className="rounded-2xl border border-indigo-200/90 bg-indigo-50/40 p-5 shadow-xs">
                             <div className="flex items-center justify-between">
-                                <span className="text-xs font-bold uppercase tracking-wider text-indigo-700">Rata-Rata Panel LVMDP</span>
+                                <span className="text-xs font-bold uppercase tracking-wider text-indigo-700">Rata-Rata Panel A</span>
                                 <span className="rounded-lg bg-indigo-100 p-2 text-indigo-700">
                                     <Factory className="h-4 w-4" />
                                 </span>
@@ -300,6 +281,25 @@ export default function Dashboard() {
                             </div>
                             <div className="mt-1 text-xs text-indigo-700">
                                 Tegangan: <strong>{lvmdpPanel?.summary?.avg_voltage?.toFixed(1) || '—'} V</strong> &bull; Arus: <strong>{lvmdpPanel?.summary?.avg_current?.toFixed(2) || '—'} A</strong>
+                            </div>
+                        </div>
+
+                        {/* Panel B Average */}
+                        <div className="rounded-2xl border border-sky-200/90 bg-sky-50/40 p-5 shadow-xs">
+                            <div className="flex items-center justify-between">
+                                <span className="text-xs font-bold uppercase tracking-wider text-sky-700">Rata-Rata Panel B</span>
+                                <span className="rounded-lg bg-sky-100 p-2 text-sky-700">
+                                    <Snowflake className="h-4 w-4" />
+                                </span>
+                            </div>
+                            <div className="mt-3 flex items-baseline gap-2">
+                                <span className="text-3xl font-extrabold text-sky-950">
+                                    {acPanel?.summary?.avg_kw?.toFixed(3) || '—'}
+                                </span>
+                                <span className="text-sm font-semibold text-sky-700">kW</span>
+                            </div>
+                            <div className="mt-1 text-xs text-sky-700">
+                                Tegangan: <strong>{acPanel?.summary?.avg_voltage?.toFixed(1) || '—'} V</strong> &bull; Arus: <strong>{acPanel?.summary?.avg_current?.toFixed(2) || '—'} A</strong>
                             </div>
                         </div>
 
@@ -316,12 +316,12 @@ export default function Dashboard() {
                                 <span className="text-sm font-semibold text-slate-500">titik</span>
                             </div>
                             <div className="mt-1 text-xs text-emerald-700 font-medium">
-                                Cos φ AC: {acPanel?.summary?.avg_pf?.toFixed(3) || '—'} &bull; LVMDP: {lvmdpPanel?.summary?.avg_pf?.toFixed(3) || '—'}
+                                Cos φ Panel A: {lvmdpPanel?.summary?.avg_pf?.toFixed(3) || '—'} &bull; Panel B: {acPanel?.summary?.avg_pf?.toFixed(3) || '—'}
                             </div>
                         </div>
                     </div>
 
-                    {/* DUA GRAFIK TERPISAH (Panel Distribusi AC & Panel LVMDP) */}
+                    {/* DUA GRAFIK TERPISAH (Panel B & Panel A) */}
                     <div>
                         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                             <div>
@@ -329,7 +329,7 @@ export default function Dashboard() {
                                     Grafik Terpisah Berdasarkan Panel Listrik
                                 </h3>
                                 <p className="text-xs text-slate-500">
-                                    Data rata-rata disajikan terpisah antara Panel Distribusi AC dan Panel LVMDP.
+                                    Data rata-rata disajikan terpisah antara Panel A dan Panel B.
                                 </p>
                             </div>
 
@@ -383,17 +383,17 @@ export default function Dashboard() {
 
                         {/* Grid 2 Kolom untuk 2 Grafik Terpisah */}
                         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                            {/* Grafik 1: Panel Distribusi AC */}
+                            {/* Grafik 1: Panel A */}
                             <PowerMeterChartCard
-                                panelData={acPanel}
+                                panelData={lvmdpPanel}
                                 selectedMetric={selectedMetric}
                                 onMetricChange={setSelectedMetric}
                                 isLoading={isLoading}
                             />
 
-                            {/* Grafik 2: Panel LVMDP */}
+                            {/* Grafik 2: Panel B */}
                             <PowerMeterChartCard
-                                panelData={lvmdpPanel}
+                                panelData={acPanel}
                                 selectedMetric={selectedMetric}
                                 onMetricChange={setSelectedMetric}
                                 isLoading={isLoading}
@@ -427,46 +427,12 @@ export default function Dashboard() {
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                                    {/* Row 1: Panel Distribusi AC */}
-                                    <tr className="hover:bg-slate-50/50 transition">
-                                        <td className="px-6 py-4">
-                                            <div className="flex items-center gap-2">
-                                                <span className="h-2.5 w-2.5 rounded-full bg-sky-500"></span>
-                                                <strong className="text-slate-900 font-semibold">{acPanel?.meta?.name || 'Panel Distribusi AC'}</strong>
-                                            </div>
-                                        </td>
-                                        <td className="px-4 py-4 text-slate-500">
-                                            {acPanel?.meta?.port || 'COM3'} (Slave {acPanel?.meta?.slave_id || 1})
-                                        </td>
-                                        <td className="px-4 py-4 font-bold text-slate-900">
-                                            {acPanel?.summary?.avg_kw?.toFixed(3) || '—'} kW
-                                        </td>
-                                        <td className="px-4 py-4 font-semibold text-rose-600">
-                                            {acPanel?.summary?.max_kw?.toFixed(3) || '—'} kW
-                                        </td>
-                                        <td className="px-4 py-4 font-semibold text-emerald-600">
-                                            {acPanel?.summary?.min_kw?.toFixed(3) || '—'} kW
-                                        </td>
-                                        <td className="px-4 py-4">
-                                            {acPanel?.summary?.avg_voltage?.toFixed(1) || '—'} V
-                                        </td>
-                                        <td className="px-4 py-4">
-                                            {acPanel?.summary?.avg_current?.toFixed(2) || '—'} A
-                                        </td>
-                                        <td className="px-4 py-4">
-                                            {acPanel?.summary?.avg_pf?.toFixed(3) || '—'}
-                                        </td>
-                                        <td className="px-6 py-4 text-slate-500">
-                                            {acPanel?.summary?.total_readings || 0} baris
-                                        </td>
-                                    </tr>
-
-                                    {/* Row 2: Panel LVMDP */}
+                                    {/* Row 1: Panel A */}
                                     <tr className="hover:bg-slate-50/50 transition">
                                         <td className="px-6 py-4">
                                             <div className="flex items-center gap-2">
                                                 <span className="h-2.5 w-2.5 rounded-full bg-indigo-500"></span>
-                                                <strong className="text-slate-900 font-semibold">{lvmdpPanel?.meta?.name || 'Panel LVMDP'}</strong>
+                                                <strong className="text-slate-900 font-semibold">{lvmdpPanel?.meta?.name || 'Panel A'}</strong>
                                             </div>
                                         </td>
                                         <td className="px-4 py-4 text-slate-500">
@@ -492,6 +458,40 @@ export default function Dashboard() {
                                         </td>
                                         <td className="px-6 py-4 text-slate-500">
                                             {lvmdpPanel?.summary?.total_readings || 0} baris
+                                        </td>
+                                    </tr>
+
+                                    {/* Row 2: Panel B */}
+                                    <tr className="hover:bg-slate-50/50 transition">
+                                        <td className="px-6 py-4">
+                                            <div className="flex items-center gap-2">
+                                                <span className="h-2.5 w-2.5 rounded-full bg-sky-500"></span>
+                                                <strong className="text-slate-900 font-semibold">{acPanel?.meta?.name || 'Panel B'}</strong>
+                                            </div>
+                                        </td>
+                                        <td className="px-4 py-4 text-slate-500">
+                                            {acPanel?.meta?.port || 'COM3'} (Slave {acPanel?.meta?.slave_id || 1})
+                                        </td>
+                                        <td className="px-4 py-4 font-bold text-slate-900">
+                                            {acPanel?.summary?.avg_kw?.toFixed(3) || '—'} kW
+                                        </td>
+                                        <td className="px-4 py-4 font-semibold text-rose-600">
+                                            {acPanel?.summary?.max_kw?.toFixed(3) || '—'} kW
+                                        </td>
+                                        <td className="px-4 py-4 font-semibold text-emerald-600">
+                                            {acPanel?.summary?.min_kw?.toFixed(3) || '—'} kW
+                                        </td>
+                                        <td className="px-4 py-4">
+                                            {acPanel?.summary?.avg_voltage?.toFixed(1) || '—'} V
+                                        </td>
+                                        <td className="px-4 py-4">
+                                            {acPanel?.summary?.avg_current?.toFixed(2) || '—'} A
+                                        </td>
+                                        <td className="px-4 py-4">
+                                            {acPanel?.summary?.avg_pf?.toFixed(3) || '—'}
+                                        </td>
+                                        <td className="px-6 py-4 text-slate-500">
+                                            {acPanel?.summary?.total_readings || 0} baris
                                         </td>
                                     </tr>
                                 </tbody>

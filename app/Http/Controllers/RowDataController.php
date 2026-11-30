@@ -29,9 +29,9 @@ class RowDataController extends Controller
         $search = $request->query('search', '');
 
         // Query builder helper for each panel
-        $buildQuery = function (string $deviceName) use ($sort, $search) {
+        $buildQuery = function (array|string $deviceNames) use ($sort, $search) {
             $q = PowerMeterReading::query()
-                ->where('device_name', $deviceName);
+                ->whereIn('device_name', (array) $deviceNames);
 
             if (! empty($search)) {
                 $q->where(function ($sub) use ($search) {
@@ -46,14 +46,14 @@ class RowDataController extends Controller
                 ->orderBy('id', $sort);
         };
 
-        // Panel Distribusi AC Readings
-        $acReadings = $buildQuery('Panel Distribusi AC')->paginate($perPage, ['*'], 'ac_page')->withQueryString();
+        // Panel B Readings (sebelumnya Panel Distribusi AC)
+        $acReadings = $buildQuery(['Panel B', 'Panel Distribusi AC'])->paginate($perPage, ['*'], 'ac_page')->withQueryString();
 
-        // Panel LVMDP Readings
-        $lvmdpReadings = $buildQuery('Panel LVMDP')->paginate($perPage, ['*'], 'lvmdp_page')->withQueryString();
+        // Panel A Readings (sebelumnya Panel LVMDP)
+        $lvmdpReadings = $buildQuery(['Panel A', 'Panel LVMDP'])->paginate($perPage, ['*'], 'lvmdp_page')->withQueryString();
 
-        $acTotal = PowerMeterReading::where('device_name', 'Panel Distribusi AC')->count();
-        $lvmdpTotal = PowerMeterReading::where('device_name', 'Panel LVMDP')->count();
+        $acTotal = PowerMeterReading::whereIn('device_name', ['Panel B', 'Panel Distribusi AC'])->count();
+        $lvmdpTotal = PowerMeterReading::whereIn('device_name', ['Panel A', 'Panel LVMDP'])->count();
 
         $props = [
             'acData' => $acReadings,
@@ -82,15 +82,18 @@ class RowDataController extends Controller
     }
 
     /**
-     * Export telemetry report based on selected panel, date range, and format (excel or pdf).
+     * Export telemetry report based on selected panel, date range, and format (excel, pdf, or csv).
      */
     public function export(Request $request, PowerMeterReportService $reportService)
     {
+        @ini_set('memory_limit', '512M');
+        @set_time_limit(300);
+
         $validated = $request->validate([
             'start_date' => 'required|date_format:Y-m-d',
             'end_date' => 'required|date_format:Y-m-d|after_or_equal:start_date',
             'panel' => 'nullable|in:ac,lvmdp,both',
-            'format' => 'nullable|in:excel,pdf',
+            'format' => 'nullable|in:excel,pdf,csv',
         ]);
 
         $panel = $validated['panel'] ?? 'ac';
@@ -98,21 +101,38 @@ class RowDataController extends Controller
         $startDate = $validated['start_date'];
         $endDate = $validated['end_date'];
 
+        // Only select required telemetry columns, omitting heavy raw_data JSON for memory efficiency
+        $columns = [
+            'id', 'recorded_at', 'device_name', 'slave_id', 'port',
+            'v_r', 'v_s', 'v_t',
+            'a_r', 'a_s', 'a_t',
+            'kw_r', 'kw_s', 'kw_t', 'kw_total',
+            'kva_r', 'kva_s', 'kva_t', 'kva_total',
+            'kvar_r', 'kvar_s', 'kvar_t', 'kvar_total',
+            'pf_r', 'pf_s', 'pf_t', 'pf_total',
+            'freq',
+        ];
+
         // Helper to query panel records strictly within required date range
-        $getRecords = function (string $deviceName) use ($startDate, $endDate) {
+        $getRecords = function (array|string $deviceNames) use ($startDate, $endDate, $columns) {
             return PowerMeterReading::query()
-                ->where('device_name', $deviceName)
+                ->select($columns)
+                ->whereIn('device_name', (array) $deviceNames)
                 ->where('recorded_at', '>=', $startDate . ' 00:00:00')
                 ->where('recorded_at', '<=', $endDate . ' 23:59:59')
                 ->orderBy('recorded_at', 'asc')
                 ->get();
         };
 
-        $acData = ($panel === 'ac' || $panel === 'both') ? $getRecords('Panel Distribusi AC') : collect();
-        $lvmdpData = ($panel === 'lvmdp' || $panel === 'both') ? $getRecords('Panel LVMDP') : collect();
+        $acData = ($panel === 'ac' || $panel === 'both') ? $getRecords(['Panel B', 'Panel Distribusi AC']) : collect();
+        $lvmdpData = ($panel === 'lvmdp' || $panel === 'both') ? $getRecords(['Panel A', 'Panel LVMDP']) : collect();
 
         if ($format === 'pdf') {
             return $reportService->exportPdf($panel, $startDate, $endDate, $acData, $lvmdpData);
+        }
+
+        if ($format === 'csv') {
+            return $reportService->exportCsv($panel, $startDate, $endDate, $acData, $lvmdpData);
         }
 
         return $reportService->exportExcel($panel, $startDate, $endDate, $acData, $lvmdpData);
