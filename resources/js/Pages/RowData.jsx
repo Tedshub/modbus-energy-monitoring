@@ -32,6 +32,15 @@ const fmt = (val, decimals = 3) => {
     return isNaN(num) ? '—' : num.toFixed(decimals);
 };
 
+// Format helper for kVAR (2-digit zero-padded integer + 2 decimals, e.g. 06.27)
+const fmtKvar = (val) => {
+    if (val === null || val === undefined || val === '') return '—';
+    const num = parseFloat(val);
+    if (isNaN(num)) return '—';
+    const sign = num < 0 ? '-' : '';
+    return `${sign}${Math.abs(num).toFixed(2).padStart(5, '0')}`;
+};
+
 // Date formatter: menampilkan waktu aktual sesuai database/sensor tanpa tergeser timezone browser
 const fmtDate = (dateStr) => {
     if (!dateStr) return '—';
@@ -49,7 +58,12 @@ const fmtDate = (dateStr) => {
     }
 };
 
-export default function RowData({ acData, lvmdpData, counts, filters }) {
+export default function RowData({ acData, lvmdpData, bothData, counts, filters, panelMeta = {} }) {
+    const lvmdpPort = panelMeta?.lvmdp?.port || lvmdpData?.data?.[0]?.port || '—';
+    const lvmdpSlave = panelMeta?.lvmdp?.slave_id ?? lvmdpData?.data?.[0]?.slave_id ?? 1;
+    const acPort = panelMeta?.ac?.port || acData?.data?.[0]?.port || '—';
+    const acSlave = panelMeta?.ac?.slave_id ?? acData?.data?.[0]?.slave_id ?? 1;
+
     const [activePanel, setActivePanel] = useState(filters?.panel || 'ac');
     const [perPage, setPerPage] = useState(filters?.per_page || 25);
     const [sort, setSort] = useState(filters?.sort || 'desc');
@@ -184,7 +198,7 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
     // Search submit
     const handleSearchSubmit = (e) => {
         e.preventDefault();
-        applyFilters({ search, ac_page: 1, lvmdp_page: 1 });
+        applyFilters({ search, ac_page: 1, lvmdp_page: 1, both_page: 1 });
     };
 
     // Switch Panel via Slider
@@ -204,26 +218,39 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
     const renderTable = (panelKey, paginator, meta) => {
         const rows = paginator?.data || [];
         const isAC = panelKey === 'ac';
+        const isBoth = panelKey === 'both';
 
         return (
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-all">
                 {/* Table Header Top Bar */}
                 <div className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b px-6 py-4 ${
-                    isAC ? 'bg-sky-50/50 border-sky-100' : 'bg-indigo-50/50 border-indigo-100'
+                    isBoth
+                        ? 'bg-slate-100/70 border-slate-200'
+                        : isAC
+                        ? 'bg-sky-50/50 border-sky-100'
+                        : 'bg-indigo-50/50 border-indigo-100'
                 }`}>
                     <div className="flex items-center gap-3">
                         <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${
-                            isAC ? 'bg-sky-600 text-white' : 'bg-indigo-600 text-white'
-                        } shadow-xs`}>
-                            {isAC ? <Snowflake className="h-5 w-5" /> : <Factory className="h-5 w-5" />}
+                            isBoth
+                                ? 'bg-slate-800 text-white'
+                                : isAC
+                                ? 'bg-sky-600 text-white'
+                                : 'bg-indigo-600 text-white'
+                        } shadow-xs shrink-0`}>
+                            {isBoth ? <Layers className="h-5 w-5" /> : isAC ? <Snowflake className="h-5 w-5" /> : <Factory className="h-5 w-5" />}
                         </span>
                         <div>
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
                                 <h3 className="text-base font-bold text-slate-900 tracking-tight">
                                     {meta.title}
                                 </h3>
                                 <span className={`rounded-md px-2 py-0.5 text-[11px] font-semibold border ${
-                                    isAC ? 'bg-sky-100 text-sky-800 border-sky-200' : 'bg-indigo-100 text-indigo-800 border-indigo-200'
+                                    isBoth
+                                        ? 'bg-slate-200/80 text-slate-800 border-slate-300'
+                                        : isAC
+                                        ? 'bg-sky-100 text-sky-800 border-sky-200'
+                                        : 'bg-indigo-100 text-indigo-800 border-indigo-200'
                                 }`}>
                                     Slave ID: {meta.slaveId} &bull; {meta.port}
                                 </span>
@@ -400,11 +427,11 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
                                         </td>
 
                                         {/* kVAR */}
-                                        <td className="px-3 py-2.5 text-right font-mono text-violet-800 border-r border-slate-100">{fmt(row.kvar_r, 2)}</td>
-                                        <td className="px-3 py-2.5 text-right font-mono text-violet-800 border-r border-slate-100">{fmt(row.kvar_s, 2)}</td>
-                                        <td className="px-3 py-2.5 text-right font-mono text-violet-800 border-r border-slate-100">{fmt(row.kvar_t, 2)}</td>
+                                        <td className="px-3 py-2.5 text-right font-mono text-violet-800 border-r border-slate-100">{fmtKvar(row.kvar_r)}</td>
+                                        <td className="px-3 py-2.5 text-right font-mono text-violet-800 border-r border-slate-100">{fmtKvar(row.kvar_s)}</td>
+                                        <td className="px-3 py-2.5 text-right font-mono text-violet-800 border-r border-slate-100">{fmtKvar(row.kvar_t)}</td>
                                         <td className="px-3.5 py-2.5 text-right font-mono font-bold text-violet-900 bg-violet-50/30 border-r border-slate-200">
-                                            {fmt(row.kvar_total, 2)}
+                                            {fmtKvar(row.kvar_total)}
                                         </td>
 
                                         {/* PF */}
@@ -539,73 +566,70 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
                     {/* CONTROL BAR: Slider Button, Limit Options, Sort, & Search */}
                     <div className="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-5 shadow-xs space-y-4">
                         <div className="flex flex-col gap-3.5 xl:flex-row xl:items-center xl:justify-between">
-                            {/* SLIDER BUTTON: Pemisah Tampilan Tabel Panel A vs Panel B */}
+                            {/* PANEL FILTER BUTTONS: Pemisah Tampilan Tabel Panel A, Panel B, atau Gabungan */}
                             <div className="flex flex-col gap-2 sm:flex-row sm:items-center w-full xl:w-auto">
                                 <span className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5 shrink-0">
                                     <Sliders className="h-3.5 w-3.5 text-slate-500" />
                                     <span>Panel:</span>
                                 </span>
 
-                                {/* Slider — responsive width & smooth touch scroll */}
-                                <div className="w-full sm:w-auto overflow-x-auto pb-0.5">
-                                    <div className="relative inline-flex w-full sm:w-auto items-stretch rounded-2xl bg-slate-100 p-1.5 shadow-inner border border-slate-200/80 min-w-full sm:min-w-max">
-                                        {/* Slider Highlight */}
-                                        <div
-                                            className={`absolute inset-y-1.5 transition-all duration-300 ease-out rounded-xl shadow-xs ${
-                                                activePanel === 'lvmdp'
-                                                    ? 'left-1.5 w-[calc(33.33%-6px)] bg-indigo-600'
-                                                    : activePanel === 'ac'
-                                                    ? 'left-[calc(33.33%+1px)] w-[calc(33.33%-2px)] bg-sky-600'
-                                                    : 'left-[calc(66.66%+2px)] w-[calc(33.33%-8px)] bg-slate-900'
-                                            }`}
-                                        />
+                                <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
+                                    {/* Button 1: Panel A */}
+                                    <button
+                                        type="button"
+                                        onClick={() => handlePanelChange('lvmdp')}
+                                        className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition-all shadow-xs ${
+                                            activePanel === 'lvmdp'
+                                                ? 'border-indigo-600 bg-indigo-600 text-white shadow-indigo-600/20'
+                                                : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/60 hover:text-indigo-700'
+                                        }`}
+                                    >
+                                        <Factory className="h-3.5 w-3.5 shrink-0" />
+                                        <span className="truncate">Panel A ({lvmdpPort})</span>
+                                        <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold shrink-0 ${
+                                            activePanel === 'lvmdp' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
+                                        }`}>
+                                            {counts?.lvmdp || 0}
+                                        </span>
+                                    </button>
 
-                                        {/* Tab 1: Panel A */}
-                                        <button
-                                            type="button"
-                                            onClick={() => handlePanelChange('lvmdp')}
-                                            className={`relative z-10 flex items-center justify-center gap-1 sm:gap-1.5 rounded-xl px-2.5 sm:px-3.5 py-2 text-xs font-bold transition-colors duration-200 flex-1 sm:min-w-[145px] ${
-                                                activePanel === 'lvmdp' ? 'text-white' : 'text-slate-600 hover:text-slate-900'
-                                            }`}
-                                        >
-                                            <Factory className="h-3.5 w-3.5 shrink-0" />
-                                            <span className="truncate">Panel A</span>
-                                            <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold shrink-0 ${
-                                                activePanel === 'lvmdp' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
-                                            }`}>
-                                                {counts?.lvmdp || 0}
-                                            </span>
-                                        </button>
+                                    {/* Button 2: Panel B */}
+                                    <button
+                                        type="button"
+                                        onClick={() => handlePanelChange('ac')}
+                                        className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition-all shadow-xs ${
+                                            activePanel === 'ac'
+                                                ? 'border-sky-600 bg-sky-600 text-white shadow-sky-600/20'
+                                                : 'border-slate-200 bg-white text-slate-700 hover:border-sky-300 hover:bg-sky-50/60 hover:text-sky-700'
+                                        }`}
+                                    >
+                                        <Snowflake className="h-3.5 w-3.5 shrink-0" />
+                                        <span className="truncate">Panel B ({acPort})</span>
+                                        <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold shrink-0 ${
+                                            activePanel === 'ac' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
+                                        }`}>
+                                            {counts?.ac || 0}
+                                        </span>
+                                    </button>
 
-                                        {/* Tab 2: Panel B */}
-                                        <button
-                                            type="button"
-                                            onClick={() => handlePanelChange('ac')}
-                                            className={`relative z-10 flex items-center justify-center gap-1 sm:gap-1.5 rounded-xl px-2.5 sm:px-3.5 py-2 text-xs font-bold transition-colors duration-200 flex-1 sm:min-w-[145px] ${
-                                                activePanel === 'ac' ? 'text-white' : 'text-slate-600 hover:text-slate-900'
-                                            }`}
-                                        >
-                                            <Snowflake className="h-3.5 w-3.5 shrink-0" />
-                                            <span className="truncate">Panel B</span>
-                                            <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold shrink-0 ${
-                                                activePanel === 'ac' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
-                                            }`}>
-                                                {counts?.ac || 0}
-                                            </span>
-                                        </button>
-
-                                        {/* Tab 3: Kedua Tabel */}
-                                        <button
-                                            type="button"
-                                            onClick={() => handlePanelChange('both')}
-                                            className={`relative z-10 flex items-center justify-center gap-1 sm:gap-1.5 rounded-xl px-2.5 sm:px-3.5 py-2 text-xs font-bold transition-colors duration-200 flex-1 sm:min-w-[105px] ${
-                                                activePanel === 'both' ? 'text-white' : 'text-slate-600 hover:text-slate-900'
-                                            }`}
-                                        >
-                                            <Layers className="h-3.5 w-3.5 shrink-0" />
-                                            <span className="truncate">Keduanya</span>
-                                        </button>
-                                    </div>
+                                    {/* Button 3: Keduanya (Gabungan) */}
+                                    <button
+                                        type="button"
+                                        onClick={() => handlePanelChange('both')}
+                                        className={`col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition-all shadow-xs ${
+                                            activePanel === 'both'
+                                                ? 'border-slate-900 bg-slate-900 text-white shadow-slate-900/20'
+                                                : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900'
+                                        }`}
+                                    >
+                                        <Layers className="h-3.5 w-3.5 shrink-0" />
+                                        <span>Keduanya</span>
+                                        <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold shrink-0 ${
+                                            activePanel === 'both' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
+                                        }`}>
+                                            {counts?.total || 0}
+                                        </span>
+                                    </button>
                                 </div>
                             </div>
 
@@ -702,35 +726,33 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
                         </div>
                     </div>
 
-                    {/* TABEL SESUAI SLIDER BUTTON */}
-                    {(activePanel === 'lvmdp' || activePanel === 'both') && (
+                    {/* TABEL SESUAI PILIHAN PANEL */}
+                    {activePanel === 'lvmdp' && (
                         <div className="space-y-2">
-                            {activePanel === 'both' && (
-                                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-indigo-700">
-                                    <Factory className="h-4 w-4" />
-                                    <span>Tabel 1: Panel A (COM8 &bull; Slave 2)</span>
-                                </div>
-                            )}
                             {renderTable('lvmdp', lvmdpData, {
                                 title: 'Panel A',
-                                slaveId: 2,
-                                port: 'COM8 (Main Intake)',
+                                slaveId: lvmdpSlave,
+                                port: lvmdpPort,
                             })}
                         </div>
                     )}
 
-                    {(activePanel === 'ac' || activePanel === 'both') && (
+                    {activePanel === 'ac' && (
                         <div className="space-y-2">
-                            {activePanel === 'both' && (
-                                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-700 pt-4">
-                                    <Snowflake className="h-4 w-4" />
-                                    <span>Tabel 2: Panel B (COM3 &bull; Slave 1)</span>
-                                </div>
-                            )}
                             {renderTable('ac', acData, {
                                 title: 'Panel B',
-                                slaveId: 1,
-                                port: 'COM3 (Beban AC)',
+                                slaveId: acSlave,
+                                port: acPort,
+                            })}
+                        </div>
+                    )}
+
+                    {activePanel === 'both' && (
+                        <div className="space-y-2">
+                            {renderTable('both', bothData, {
+                                title: 'Panel A & Panel B (Gabungan)',
+                                slaveId: `${lvmdpSlave} / ${acSlave}`,
+                                port: `${lvmdpPort} & ${acPort}`,
                             })}
                         </div>
                     )}
@@ -838,29 +860,20 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
 
                                 {/* Modal Body — scrollable on all screen sizes */}
                                 <div className="p-4 sm:p-6 space-y-4 sm:space-y-5 overflow-y-auto overscroll-contain flex-1">
-                                    {/* 1. SLIDER BUTTON: PILIHAN TABEL / PANEL */}
+                                    {/* 1. PILIHAN TABEL / PANEL */}
                                     <div>
                                         <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2 flex items-center gap-1.5">
                                             <Sliders className="h-3.5 w-3.5 text-slate-500" />
                                             <span>1. Pilihan Tabel / Panel Telemetri</span>
                                         </label>
-                                        <div className="relative inline-flex w-full items-stretch rounded-2xl bg-slate-100 p-1.5 shadow-inner border border-slate-200/80">
-                                            {/* Slider Highlight */}
-                                            <div
-                                                className={`absolute inset-y-1.5 transition-all duration-300 ease-out rounded-xl shadow-xs ${
-                                                    exportPanel === 'lvmdp'
-                                                        ? 'left-1.5 w-[calc(33.33%-6px)] bg-indigo-600'
-                                                        : exportPanel === 'ac'
-                                                        ? 'left-[calc(33.33%+1px)] w-[calc(33.33%-2px)] bg-sky-600'
-                                                        : 'left-[calc(66.66%+2px)] w-[calc(33.33%-8px)] bg-slate-900'
-                                                }`}
-                                            />
-
+                                        <div className="grid grid-cols-3 gap-2 w-full">
                                             <button
                                                 type="button"
                                                 onClick={() => setExportPanel('lvmdp')}
-                                                className={`relative z-10 flex items-center justify-center gap-1 sm:gap-1.5 rounded-xl px-1.5 sm:px-2.5 py-2 sm:py-2.5 text-[11px] sm:text-xs font-bold transition-colors duration-200 flex-1 ${
-                                                    exportPanel === 'lvmdp' ? 'text-white' : 'text-slate-600 hover:text-slate-900'
+                                                className={`flex items-center justify-center gap-1 sm:gap-1.5 rounded-xl border px-2 sm:px-3 py-2 sm:py-2.5 text-[11px] sm:text-xs font-bold transition-all ${
+                                                    exportPanel === 'lvmdp'
+                                                        ? 'border-indigo-600 bg-indigo-600 text-white shadow-xs'
+                                                        : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/60 hover:text-indigo-700'
                                                 }`}
                                             >
                                                 <Factory className="h-3.5 w-3.5 shrink-0" />
@@ -870,8 +883,10 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
                                             <button
                                                 type="button"
                                                 onClick={() => setExportPanel('ac')}
-                                                className={`relative z-10 flex items-center justify-center gap-1 sm:gap-1.5 rounded-xl px-1.5 sm:px-2.5 py-2 sm:py-2.5 text-[11px] sm:text-xs font-bold transition-colors duration-200 flex-1 ${
-                                                    exportPanel === 'ac' ? 'text-white' : 'text-slate-600 hover:text-slate-900'
+                                                className={`flex items-center justify-center gap-1 sm:gap-1.5 rounded-xl border px-2 sm:px-3 py-2 sm:py-2.5 text-[11px] sm:text-xs font-bold transition-all ${
+                                                    exportPanel === 'ac'
+                                                        ? 'border-sky-600 bg-sky-600 text-white shadow-xs'
+                                                        : 'border-slate-200 bg-white text-slate-700 hover:border-sky-300 hover:bg-sky-50/60 hover:text-sky-700'
                                                 }`}
                                             >
                                                 <Snowflake className="h-3.5 w-3.5 shrink-0" />
@@ -881,8 +896,10 @@ export default function RowData({ acData, lvmdpData, counts, filters }) {
                                             <button
                                                 type="button"
                                                 onClick={() => setExportPanel('both')}
-                                                className={`relative z-10 flex items-center justify-center gap-1 sm:gap-1.5 rounded-xl px-1.5 sm:px-2.5 py-2 sm:py-2.5 text-[11px] sm:text-xs font-bold transition-colors duration-200 flex-1 ${
-                                                    exportPanel === 'both' ? 'text-white' : 'text-slate-600 hover:text-slate-900'
+                                                className={`flex items-center justify-center gap-1 sm:gap-1.5 rounded-xl border px-2 sm:px-3 py-2 sm:py-2.5 text-[11px] sm:text-xs font-bold transition-all ${
+                                                    exportPanel === 'both'
+                                                        ? 'border-slate-900 bg-slate-900 text-white shadow-xs'
+                                                        : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900'
                                                 }`}
                                             >
                                                 <Layers className="h-3.5 w-3.5 shrink-0" />

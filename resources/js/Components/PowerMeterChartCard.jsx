@@ -77,7 +77,7 @@ export default function PowerMeterChartCard({
     const currentSeries = series?.[selectedMetric] ?? [];
 
     // Warna tema khusus per panel
-    const isAC = meta.device_name?.includes('AC');
+    const isAC = meta.device_name === 'Panel B' || meta.device_name?.includes('AC');
     const primaryColor = isAC ? '#0284c7' : '#6366f1'; // Sky-600 vs Indigo-500
     const primaryBgColor = isAC ? 'rgba(2, 132, 199, 0.08)' : 'rgba(99, 102, 241, 0.08)';
     const borderColor = isAC ? 'border-sky-100 hover:border-sky-300' : 'border-indigo-100 hover:border-indigo-300';

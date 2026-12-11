@@ -22,7 +22,14 @@ class PowerMeterReadingController extends Controller
         $query = PowerMeterReading::query();
 
         if ($request->has('device_name') && filled($request->query('device_name'))) {
-            $query->where('device_name', $request->query('device_name'));
+            $dev = $request->query('device_name');
+            if ($dev === 'Panel A') {
+                $query->whereIn('device_name', ['Panel A', 'Panel LVMDP']);
+            } elseif ($dev === 'Panel B') {
+                $query->whereIn('device_name', ['Panel B', 'Panel Distribusi AC']);
+            } else {
+                $query->where('device_name', $dev);
+            }
         }
 
         if ($request->has('slave_id') && filled($request->query('slave_id'))) {
@@ -148,7 +155,14 @@ class PowerMeterReadingController extends Controller
         $query = PowerMeterReading::query();
 
         if ($request->has('device_name') && filled($request->query('device_name'))) {
-            $query->where('device_name', $request->query('device_name'));
+            $dev = $request->query('device_name');
+            if ($dev === 'Panel A') {
+                $query->whereIn('device_name', ['Panel A', 'Panel LVMDP']);
+            } elseif ($dev === 'Panel B') {
+                $query->whereIn('device_name', ['Panel B', 'Panel Distribusi AC']);
+            } else {
+                $query->where('device_name', $dev);
+            }
         }
 
         if ($request->has('slave_id') && filled($request->query('slave_id'))) {
@@ -279,6 +293,21 @@ class PowerMeterReadingController extends Controller
         $resultPanels = [];
 
         foreach ($panelsMeta as $panelKey => $meta) {
+            // Ambil port & slave_id terbaru dari pembacaan terakhir panel ini
+            $latestPanelRow = PowerMeterReading::query()
+                ->whereIn('device_name', $meta['device_names'])
+                ->latest('recorded_at')
+                ->latest('id')
+                ->first(['port', 'slave_id']);
+
+            if ($latestPanelRow) {
+                $meta['port'] = $latestPanelRow->port ?: '—';
+                $meta['slave_id'] = $latestPanelRow->slave_id ?? $meta['slave_id'];
+                $meta['badge'] = "{$meta['port']} ({$meta['name']})";
+            } else {
+                $meta['port'] = '—';
+            }
+
             $readings = PowerMeterReading::query()
                 ->whereIn('device_name', $meta['device_names'] ?? [$meta['device_name']])
                 ->whereBetween('recorded_at', [$startDate, $endDate])

@@ -10,13 +10,17 @@ const fmt = (val, decimals = 3) =>
 
 // ─── Static meter meta (labels, filenames) ───────────────────────────────────
 const METER_META = {
-    1: { name: 'Panel A', deviceName: 'Panel A', excel: 'panel_a_data.xlsx', portLabel: 'COM Besar' },
-    2: { name: 'Panel B', deviceName: 'Panel B', excel: 'panel_b_data.xlsx', portLabel: 'COM Kecil' },
+    1: { name: 'Panel A', deviceName: 'Panel A', excel: 'panel_a_data.xlsx', key: 'panel_a' },
+    2: { name: 'Panel B', deviceName: 'Panel B', excel: 'panel_b_data.xlsx', key: 'panel_b' },
 };
 
-export default function Welcome({ auth }) {
+export default function Welcome({ auth, latestPanelPorts = {} }) {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [selectedMeter, setSelectedMeter] = useState(1);
+    const [panelPorts, setPanelPorts] = useState({
+        panel_a: latestPanelPorts?.panel_a?.port || '—',
+        panel_b: latestPanelPorts?.panel_b?.port || '—',
+    });
 
     // ── Live telemetry state ──────────────────────────────────────────────────
     const [liveData, setLiveData]     = useState(null);   // raw API response
@@ -40,6 +44,12 @@ export default function Welcome({ auth }) {
             } else {
                 const json = await res.json();
                 setLiveData(json.data ?? null);
+                if (json.data?.port) {
+                    setPanelPorts((prev) => ({
+                        ...prev,
+                        [meta.key]: json.data.port,
+                    }));
+                }
                 setLastUpdated(new Date());
             }
         } catch (err) {
@@ -67,7 +77,7 @@ export default function Welcome({ auth }) {
     const currentMeter = {
         name:      meta.name,
         slave_id:  d.slave_id  ?? '—',
-        port:      d.port      ?? meta.portLabel,
+        port:      d.port      ?? panelPorts[meta.key] ?? '—',
         excel:     meta.excel,
         v_r:       fmt(d.v_r, 1),
         v_s:       fmt(d.v_s, 1),
@@ -336,7 +346,7 @@ export default function Welcome({ auth }) {
                                         }`}
                                     >
                                         <span className={`h-2 w-2 rounded-full ${selectedMeter === 1 ? 'bg-indigo-500 animate-pulse' : 'bg-slate-400'}`}></span>
-                                        <span>Panel A (COM Besar)</span>
+                                        <span>Panel A ({panelPorts.panel_a})</span>
                                     </button>
                                     <button
                                         type="button"
@@ -348,7 +358,7 @@ export default function Welcome({ auth }) {
                                         }`}
                                     >
                                         <span className={`h-2 w-2 rounded-full ${selectedMeter === 2 ? 'bg-sky-500 animate-pulse' : 'bg-slate-400'}`}></span>
-                                        <span>Panel B (COM Kecil)</span>
+                                        <span>Panel B ({panelPorts.panel_b})</span>
                                     </button>
                                 </div>
                             </div>

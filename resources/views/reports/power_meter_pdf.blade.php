@@ -227,6 +227,13 @@
         $formatNum = function($val, $dec = 2) {
             return is_numeric($val) ? number_format((float)$val, $dec, '.', ',') : '-';
         };
+        $formatKvar = function($val) {
+            if (!is_numeric($val)) return '-';
+            $num = (float)$val;
+            $sign = $num < 0 ? '-' : '';
+            $absFormatted = number_format(abs($num), 2, '.', ',');
+            return abs($num) < 10 ? ($sign . '0' . $absFormatted) : ($sign . $absFormatted);
+        };
     @endphp
 
     {{-- ==================== TABEL PANEL B ==================== --}}
@@ -355,7 +362,7 @@
                         <td>{{ $formatNum($row->kw_t, 2) }}</td>
                         <td class="font-bold" style="background-color: #ecfdf5;">{{ $formatNum($row->kw_total, 2) }}</td>
                         <td>{{ $formatNum($row->kva_total, 2) }}</td>
-                        <td>{{ $formatNum($row->kvar_total, 2) }}</td>
+                        <td>{{ $formatKvar($row->kvar_total) }}</td>
                         <td>{{ $formatNum($row->pf_total, 3) }}</td>
                         <td>{{ $formatNum($row->freq, 2) }}</td>
                     </tr>
@@ -501,7 +508,7 @@
                         <td>{{ $formatNum($row->kw_t, 2) }}</td>
                         <td class="font-bold" style="background-color: #ecfdf5;">{{ $formatNum($row->kw_total, 2) }}</td>
                         <td>{{ $formatNum($row->kva_total, 2) }}</td>
-                        <td>{{ $formatNum($row->kvar_total, 2) }}</td>
+                        <td>{{ $formatKvar($row->kvar_total) }}</td>
                         <td>{{ $formatNum($row->pf_total, 3) }}</td>
                         <td>{{ $formatNum($row->freq, 2) }}</td>
                     </tr>

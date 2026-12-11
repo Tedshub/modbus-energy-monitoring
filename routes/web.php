@@ -3,16 +3,37 @@
 use App\Http\Controllers\KwhMonthController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RowDataController;
+use App\Models\PowerMeterReading;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', function () {
+    $latestPanelA = PowerMeterReading::whereIn('device_name', ['Panel A', 'Panel LVMDP'])
+        ->latest('recorded_at')
+        ->latest('id')
+        ->first(['port', 'slave_id']);
+
+    $latestPanelB = PowerMeterReading::whereIn('device_name', ['Panel B', 'Panel Distribusi AC'])
+        ->latest('recorded_at')
+        ->latest('id')
+        ->first(['port', 'slave_id']);
+
     return Inertia::render('Welcome', [
         'canLogin' => Route::has('login'),
         'canRegister' => Route::has('register'),
         'laravelVersion' => Application::VERSION,
         'phpVersion' => PHP_VERSION,
+        'latestPanelPorts' => [
+            'panel_a' => [
+                'port' => $latestPanelA?->port ?: '—',
+                'slave_id' => $latestPanelA?->slave_id ?? 1,
+            ],
+            'panel_b' => [
+                'port' => $latestPanelB?->port ?: '—',
+                'slave_id' => $latestPanelB?->slave_id ?? 1,
+            ],
+        ],
     ]);
 });
 

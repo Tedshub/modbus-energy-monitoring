@@ -44,10 +44,10 @@ class PowerMeterReportService
         'Q' => ['key' => 'kva_s', 'label' => 'kVA_S', 'width' => 12, 'align' => 'right', 'format' => '#,##0.00'],
         'R' => ['key' => 'kva_t', 'label' => 'kVA_T', 'width' => 12, 'align' => 'right', 'format' => '#,##0.00'],
         'S' => ['key' => 'kva_total', 'label' => 'kVA Total', 'width' => 14, 'align' => 'right', 'format' => '#,##0.00'],
-        'T' => ['key' => 'kvar_r', 'label' => 'kVAR_R', 'width' => 12, 'align' => 'right', 'format' => '#,##0.00'],
-        'U' => ['key' => 'kvar_s', 'label' => 'kVAR_S', 'width' => 12, 'align' => 'right', 'format' => '#,##0.00'],
-        'V' => ['key' => 'kvar_t', 'label' => 'kVAR_T', 'width' => 12, 'align' => 'right', 'format' => '#,##0.00'],
-        'W' => ['key' => 'kvar_total', 'label' => 'kVAR Total', 'width' => 14, 'align' => 'right', 'format' => '#,##0.00'],
+        'T' => ['key' => 'kvar_r', 'label' => 'kVAR_R', 'width' => 12, 'align' => 'right', 'format' => '#,##00.00'],
+        'U' => ['key' => 'kvar_s', 'label' => 'kVAR_S', 'width' => 12, 'align' => 'right', 'format' => '#,##00.00'],
+        'V' => ['key' => 'kvar_t', 'label' => 'kVAR_T', 'width' => 12, 'align' => 'right', 'format' => '#,##00.00'],
+        'W' => ['key' => 'kvar_total', 'label' => 'kVAR Total', 'width' => 14, 'align' => 'right', 'format' => '#,##00.00'],
         'X' => ['key' => 'pf_r', 'label' => 'PF_R', 'width' => 10, 'align' => 'right', 'format' => '#,##0.000'],
         'Y' => ['key' => 'pf_s', 'label' => 'PF_S', 'width' => 10, 'align' => 'right', 'format' => '#,##0.000'],
         'Z' => ['key' => 'pf_t', 'label' => 'PF_T', 'width' => 10, 'align' => 'right', 'format' => '#,##0.000'],
@@ -240,7 +240,8 @@ class PowerMeterReportService
         $sheet->getStyle("F8:AB{$lastRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
 
         $sheet->getStyle("F8:K{$lastRow}")->getNumberFormat()->setFormatCode('#,##0.0');
-        $sheet->getStyle("L8:W{$lastRow}")->getNumberFormat()->setFormatCode('#,##0.00');
+        $sheet->getStyle("L8:S{$lastRow}")->getNumberFormat()->setFormatCode('#,##0.00');
+        $sheet->getStyle("T8:W{$lastRow}")->getNumberFormat()->setFormatCode('#,##00.00');
         $sheet->getStyle("X8:AA{$lastRow}")->getNumberFormat()->setFormatCode('#,##0.000');
         $sheet->getStyle("AB8:AB{$lastRow}")->getNumberFormat()->setFormatCode('#,##0.00');
 

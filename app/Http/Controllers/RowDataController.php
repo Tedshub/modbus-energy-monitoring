@@ -52,12 +52,36 @@ class RowDataController extends Controller
         // Panel A Readings (sebelumnya Panel LVMDP)
         $lvmdpReadings = $buildQuery(['Panel A', 'Panel LVMDP'])->paginate($perPage, ['*'], 'lvmdp_page')->withQueryString();
 
+        // Gabungan Panel A & Panel B (terurut sesuai waktu pembacaan)
+        $bothReadings = $buildQuery(['Panel A', 'Panel LVMDP', 'Panel B', 'Panel Distribusi AC'])->paginate($perPage, ['*'], 'both_page')->withQueryString();
+
         $acTotal = PowerMeterReading::whereIn('device_name', ['Panel B', 'Panel Distribusi AC'])->count();
         $lvmdpTotal = PowerMeterReading::whereIn('device_name', ['Panel A', 'Panel LVMDP'])->count();
+
+        $latestAc = PowerMeterReading::whereIn('device_name', ['Panel B', 'Panel Distribusi AC'])
+            ->latest('recorded_at')
+            ->latest('id')
+            ->first(['port', 'slave_id']);
+
+        $latestLvmdp = PowerMeterReading::whereIn('device_name', ['Panel A', 'Panel LVMDP'])
+            ->latest('recorded_at')
+            ->latest('id')
+            ->first(['port', 'slave_id']);
 
         $props = [
             'acData' => $acReadings,
             'lvmdpData' => $lvmdpReadings,
+            'bothData' => $bothReadings,
+            'panelMeta' => [
+                'ac' => [
+                    'port' => $latestAc?->port ?: '—',
+                    'slave_id' => $latestAc?->slave_id ?? 1,
+                ],
+                'lvmdp' => [
+                    'port' => $latestLvmdp?->port ?: '—',
+                    'slave_id' => $latestLvmdp?->slave_id ?? 1,
+                ],
+            ],
             'counts' => [
                 'ac' => $acTotal,
                 'lvmdp' => $lvmdpTotal,
