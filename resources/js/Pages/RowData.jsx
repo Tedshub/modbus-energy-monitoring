@@ -64,7 +64,7 @@ export default function RowData({ acData, lvmdpData, bothData, counts, filters, 
     const acPort = panelMeta?.ac?.port || acData?.data?.[0]?.port || '—';
     const acSlave = panelMeta?.ac?.slave_id ?? acData?.data?.[0]?.slave_id ?? 1;
 
-    const [activePanel, setActivePanel] = useState(filters?.panel || 'ac');
+    const [activePanel, setActivePanel] = useState(filters?.panel || 'both');
     const [perPage, setPerPage] = useState(filters?.per_page || 25);
     const [sort, setSort] = useState(filters?.sort || 'desc');
     const [search, setSearch] = useState(filters?.search || '');

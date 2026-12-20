@@ -6,7 +6,6 @@ use App\Models\PowerMeterReading;
 use App\Services\PowerMeterReportService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use Inertia\Response;
 
 class RowDataController extends Controller
 {
@@ -21,9 +20,9 @@ class RowDataController extends Controller
         }
 
         $sort = strtolower($request->query('sort', 'desc')) === 'asc' ? 'asc' : 'desc';
-        $activePanel = $request->query('panel', 'ac');
+        $activePanel = $request->query('panel', 'both');
         if (! in_array($activePanel, ['ac', 'lvmdp', 'both'])) {
-            $activePanel = 'ac';
+            $activePanel = 'both';
         }
 
         $search = $request->query('search', '');
@@ -142,8 +141,8 @@ class RowDataController extends Controller
             return PowerMeterReading::query()
                 ->select($columns)
                 ->whereIn('device_name', (array) $deviceNames)
-                ->where('recorded_at', '>=', $startDate . ' 00:00:00')
-                ->where('recorded_at', '<=', $endDate . ' 23:59:59')
+                ->where('recorded_at', '>=', $startDate.' 00:00:00')
+                ->where('recorded_at', '<=', $endDate.' 23:59:59')
                 ->orderBy('recorded_at', 'asc')
                 ->get();
         };
