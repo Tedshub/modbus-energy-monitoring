@@ -6,7 +6,6 @@ use App\Models\PowerMeterReading;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use Inertia\Response;
 
 class KwhMonthController extends Controller
 {
@@ -56,22 +55,22 @@ class KwhMonthController extends Controller
                 MIN(kw_total) as min_kw,
                 AVG((v_r + v_s + v_t) / 3) as avg_v,
                 AVG((a_r + a_s + a_t) / 3) as avg_a,
-                AVG(pf_total) as avg_pf
+                AVG(COALESCE((pf_r + pf_s + pf_t) / 3, pf_total)) as avg_pf
             ')
             ->groupBy('month', 'device_name')
             ->get();
 
         // Indonesian month names metadata
         $monthNames = [
-            1  => ['name' => 'Januari',   'short' => 'Jan'],
-            2  => ['name' => 'Februari',  'short' => 'Feb'],
-            3  => ['name' => 'Maret',     'short' => 'Mar'],
-            4  => ['name' => 'April',     'short' => 'Apr'],
-            5  => ['name' => 'Mei',       'short' => 'Mei'],
-            6  => ['name' => 'Juni',      'short' => 'Jun'],
-            7  => ['name' => 'Juli',      'short' => 'Jul'],
-            8  => ['name' => 'Agustus',   'short' => 'Agu'],
-            9  => ['name' => 'September', 'short' => 'Sep'],
+            1 => ['name' => 'Januari',   'short' => 'Jan'],
+            2 => ['name' => 'Februari',  'short' => 'Feb'],
+            3 => ['name' => 'Maret',     'short' => 'Mar'],
+            4 => ['name' => 'April',     'short' => 'Apr'],
+            5 => ['name' => 'Mei',       'short' => 'Mei'],
+            6 => ['name' => 'Juni',      'short' => 'Jun'],
+            7 => ['name' => 'Juli',      'short' => 'Jul'],
+            8 => ['name' => 'Agustus',   'short' => 'Agu'],
+            9 => ['name' => 'September', 'short' => 'Sep'],
             10 => ['name' => 'Oktober',   'short' => 'Okt'],
             11 => ['name' => 'November',  'short' => 'Nov'],
             12 => ['name' => 'Desember',  'short' => 'Des'],
@@ -166,7 +165,7 @@ class KwhMonthController extends Controller
                 'min_kw' => round($minKwCombined, 3),
                 'avg_voltage' => round($avgVoltage, 2),
                 'avg_current' => round($avgCurrent, 3),
-                'avg_pf' => round($avgPf, 3),
+                'avg_pf' => round($avgPf, 2),
                 'has_data' => $totalCount > 0,
                 'panels' => [
                     'ac' => [
@@ -219,4 +218,3 @@ class KwhMonthController extends Controller
         return Inertia::render('KwhMonth', $props);
     }
 }
-

@@ -32,6 +32,15 @@ const fmt = (val, decimals = 3) => {
     return isNaN(num) ? '—' : num.toFixed(decimals);
 };
 
+// Average PF from 3 phases (PF_R, PF_S, PF_T)
+const calcAvgPf = (row) => {
+    const phases = [row.pf_r, row.pf_s, row.pf_t]
+        .map((v) => (v !== null && v !== undefined && v !== '' ? parseFloat(v) : NaN))
+        .filter((v) => !isNaN(v));
+    if (phases.length === 0) return row.pf_total;
+    return phases.reduce((sum, v) => sum + v, 0) / phases.length;
+};
+
 // Format helper for kVAR (2-digit zero-padded integer + 2 decimals, e.g. 06.27)
 const fmtKvar = (val) => {
     if (val === null || val === undefined || val === '') return '—';
@@ -439,7 +448,7 @@ export default function RowData({ acData, lvmdpData, bothData, counts, filters, 
                                         <td className="px-3 py-2.5 text-right font-mono text-teal-800 border-r border-slate-100">{fmt(row.pf_s, 3)}</td>
                                         <td className="px-3 py-2.5 text-right font-mono text-teal-800 border-r border-slate-100">{fmt(row.pf_t, 3)}</td>
                                         <td className="px-3.5 py-2.5 text-right font-mono font-bold text-teal-900 bg-teal-50/30 border-r border-slate-200">
-                                            {fmt(row.pf_total, 3)}
+                                            {fmt(calcAvgPf(row), 2)}
                                         </td>
 
                                         {/* Freq */}

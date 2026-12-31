@@ -97,8 +97,8 @@ class PowerMeterReadingController extends Controller
             ], 422);
         }
 
-        $created  = [];
-        $skipped  = 0;
+        $created = [];
+        $skipped = 0;
 
         DB::transaction(function () use ($items, &$created, &$skipped) {
             foreach ($items as $item) {
@@ -107,7 +107,7 @@ class PowerMeterReadingController extends Controller
                 }
 
                 $formatted = $this->formatReading($item);
-                $attrs     = $formatted['attributes'];
+                $attrs = $formatted['attributes'];
 
                 // Cek apakah kombinasi (device_name + slave_id + recorded_at) sudah ada.
                 // Jika sudah ada → lewati (skip) untuk mencegah duplikasi.
@@ -118,6 +118,7 @@ class PowerMeterReadingController extends Controller
 
                 if ($exists) {
                     $skipped++;
+
                     continue;
                 }
 
@@ -127,8 +128,8 @@ class PowerMeterReadingController extends Controller
                 ]);
 
                 $created[] = [
-                    'id'          => $reading->id,
-                    'timestamp'   => $item['timestamp'] ?? $item['Timestamp'] ?? $reading->recorded_at?->format('Y-m-d H:i:s'),
+                    'id' => $reading->id,
+                    'timestamp' => $item['timestamp'] ?? $item['Timestamp'] ?? $reading->recorded_at?->format('Y-m-d H:i:s'),
                     'recorded_at' => $reading->recorded_at?->format('Y-m-d H:i:s'),
                 ];
             }
@@ -138,14 +139,13 @@ class PowerMeterReadingController extends Controller
         DeviceStatus::recordSync();
 
         return response()->json([
-            'success'       => true,
-            'message'       => 'Successfully synchronized ' . count($created) . ' reading(s).' . ($skipped > 0 ? " ({$skipped} duplicate(s) skipped)" : ''),
-            'synced_count'  => count($created),
+            'success' => true,
+            'message' => 'Successfully synchronized '.count($created).' reading(s).'.($skipped > 0 ? " ({$skipped} duplicate(s) skipped)" : ''),
+            'synced_count' => count($created),
             'skipped_count' => $skipped,
-            'synced_items'  => $created,
+            'synced_items' => $created,
         ], 200);
     }
-
 
     /**
      * Get the latest single power meter reading.
@@ -233,7 +233,7 @@ class PowerMeterReadingController extends Controller
                     $key = $slotStart->format('Y-m-d H:00');
                     $slots[$key] = [
                         'label' => $slotStart->format('H:00'),
-                        'full_label' => $slotStart->format('d M, H:00') . ' - ' . $slotStart->copy()->addHour()->format('H:00'),
+                        'full_label' => $slotStart->format('d M, H:00').' - '.$slotStart->copy()->addHour()->format('H:00'),
                         'start' => $slotStart,
                         'end' => $slotStart->copy()->endOfHour(),
                     ];
@@ -316,7 +316,7 @@ class PowerMeterReadingController extends Controller
                     'v_r', 'v_s', 'v_t',
                     'a_r', 'a_s', 'a_t',
                     'kw_r', 'kw_s', 'kw_t', 'kw_total',
-                    'kva_total', 'kvar_total', 'pf_total', 'freq',
+                    'kva_total', 'kvar_total', 'pf_r', 'pf_s', 'pf_t', 'pf_total', 'freq',
                     'recorded_at',
                 ]);
 
@@ -376,13 +376,13 @@ class PowerMeterReadingController extends Controller
                         $sumV += $avgVItem;
                         $avgAItem = (($item->a_r ?? 0) + ($item->a_s ?? 0) + ($item->a_t ?? 0)) / 3;
                         $sumA += $avgAItem;
-                        $sumPf += (float) ($item->pf_total ?? 0);
+                        $sumPf += (float) ($item->getAveragePf() ?? 0);
                     }
 
                     $avgKwSeries[] = round($sumKw / $count, 3);
                     $avgVSeries[] = round($sumV / $count, 2);
                     $avgASeries[] = round($sumA / $count, 3);
-                    $avgPfSeries[] = round($sumPf / $count, 3);
+                    $avgPfSeries[] = round($sumPf / $count, 2);
                 } else {
                     $avgKwSeries[] = null;
                     $avgVSeries[] = null;
@@ -401,7 +401,7 @@ class PowerMeterReadingController extends Controller
             $minKw = count($nonNullKw) > 0 ? round(min($nonNullKw), 3) : 0;
             $overallAvgV = count($nonNullV) > 0 ? round(array_sum($nonNullV) / count($nonNullV), 2) : 0;
             $overallAvgA = count($nonNullA) > 0 ? round(array_sum($nonNullA) / count($nonNullA), 3) : 0;
-            $overallAvgPf = count($nonNullPf) > 0 ? round(array_sum($nonNullPf) / count($nonNullPf), 3) : 0;
+            $overallAvgPf = count($nonNullPf) > 0 ? round(array_sum($nonNullPf) / count($nonNullPf), 2) : 0;
 
             $resultPanels[$panelKey] = [
                 'meta' => $meta,

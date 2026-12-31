@@ -8,6 +8,7 @@ use Illuminate\Support\Collection;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\Style\Color;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -51,7 +52,7 @@ class PowerMeterReportService
         'X' => ['key' => 'pf_r', 'label' => 'PF_R', 'width' => 10, 'align' => 'right', 'format' => '#,##0.000'],
         'Y' => ['key' => 'pf_s', 'label' => 'PF_S', 'width' => 10, 'align' => 'right', 'format' => '#,##0.000'],
         'Z' => ['key' => 'pf_t', 'label' => 'PF_T', 'width' => 10, 'align' => 'right', 'format' => '#,##0.000'],
-        'AA' => ['key' => 'pf_total', 'label' => 'PF Total', 'width' => 12, 'align' => 'right', 'format' => '#,##0.000'],
+        'AA' => ['key' => 'pf_total', 'label' => 'PF Total', 'width' => 12, 'align' => 'right', 'format' => '#,##0.00'],
         'AB' => ['key' => 'freq', 'label' => 'Freq (Hz)', 'width' => 12, 'align' => 'right', 'format' => '#,##0.00'],
     ];
 
@@ -63,7 +64,7 @@ class PowerMeterReportService
         @ini_set('memory_limit', '512M');
         @set_time_limit(300);
 
-        $spreadsheet = new Spreadsheet();
+        $spreadsheet = new Spreadsheet;
         $spreadsheet->getProperties()
             ->setCreator('SICEKEL Dual Meter Telemetry')
             ->setLastModifiedBy('SICEKEL System')
@@ -123,16 +124,16 @@ class PowerMeterReportService
         // 1. Report Title Banner
         $sheet->setCellValue('A1', 'SICEKEL TELEMETRY DUAL METER - SISTEM MONITORING POWER METER');
         $sheet->mergeCells('A1:AB1');
-        $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(14)->setColor(new \PhpOffice\PhpSpreadsheet\Style\Color('FFFFFFFF'));
-        $sheet->getStyle('A1')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FF' . $accentColor);
+        $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(14)->setColor(new Color('FFFFFFFF'));
+        $sheet->getStyle('A1')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FF'.$accentColor);
         $sheet->getStyle('A1')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER)->setVertical(Alignment::VERTICAL_CENTER);
         $sheet->getRowDimension(1)->setRowHeight(32);
 
         // Subtitle
         $sheet->setCellValue('A2', "Laporan Data Pengukuran: {$title}");
         $sheet->mergeCells('A2:AB2');
-        $sheet->getStyle('A2')->getFont()->setBold(true)->setSize(12)->setColor(new \PhpOffice\PhpSpreadsheet\Style\Color('FF1E293B'));
-        $sheet->getStyle('A2')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FF' . $subColor);
+        $sheet->getStyle('A2')->getFont()->setBold(true)->setSize(12)->setColor(new Color('FF1E293B'));
+        $sheet->getStyle('A2')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FF'.$subColor);
         $sheet->getStyle('A2')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER)->setVertical(Alignment::VERTICAL_CENTER);
         $sheet->getRowDimension(2)->setRowHeight(24);
 
@@ -142,9 +143,9 @@ class PowerMeterReportService
         $sheet->setCellValue('A4', 'Periode Waktu:');
         $sheet->setCellValue('B4', $periodText);
         $sheet->setCellValue('D4', 'Jumlah Baris Data:');
-        $sheet->setCellValue('E4', $data->count() . ' Baris');
+        $sheet->setCellValue('E4', $data->count().' Baris');
         $sheet->setCellValue('G4', 'Waktu Pengunduhan:');
-        $sheet->setCellValue('H4', Carbon::now()->format('Y-m-d H:i:s') . ' WIB');
+        $sheet->setCellValue('H4', Carbon::now()->format('Y-m-d H:i:s').' WIB');
 
         $sheet->getStyle('A4:H4')->getFont()->setSize(10);
         $sheet->getStyle('A4')->getFont()->setBold(true);
@@ -169,18 +170,18 @@ class PowerMeterReportService
             if (str_contains($range, ':')) {
                 $sheet->mergeCells($range);
             }
-            $sheet->getStyle($range)->getFont()->setBold(true)->setSize(9)->setColor(new \PhpOffice\PhpSpreadsheet\Style\Color('FF1E293B'));
-            $sheet->getStyle($range)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FF' . $group['color']);
+            $sheet->getStyle($range)->getFont()->setBold(true)->setSize(9)->setColor(new Color('FF1E293B'));
+            $sheet->getStyle($range)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FF'.$group['color']);
             $sheet->getStyle($range)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER)->setVertical(Alignment::VERTICAL_CENTER);
         }
         $sheet->getRowDimension(6)->setRowHeight(22);
 
         // 4. Column Headers on Row 7
         foreach ($this->columns as $col => $meta) {
-            $sheet->setCellValue($col . '7', $meta['label']);
-            $sheet->getStyle($col . '7')->getFont()->setBold(true)->setSize(9)->setColor(new \PhpOffice\PhpSpreadsheet\Style\Color('FFFFFFFF'));
-            $sheet->getStyle($col . '7')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FF334155');
-            $sheet->getStyle($col . '7')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER)->setVertical(Alignment::VERTICAL_CENTER);
+            $sheet->setCellValue($col.'7', $meta['label']);
+            $sheet->getStyle($col.'7')->getFont()->setBold(true)->setSize(9)->setColor(new Color('FFFFFFFF'));
+            $sheet->getStyle($col.'7')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FF334155');
+            $sheet->getStyle($col.'7')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER)->setVertical(Alignment::VERTICAL_CENTER);
             $sheet->getColumnDimension($col)->setWidth($meta['width']);
         }
         $sheet->getRowDimension(7)->setRowHeight(24);
@@ -188,9 +189,10 @@ class PowerMeterReportService
         if ($data->isEmpty()) {
             $sheet->setCellValue('A8', 'Tidak ada data telemetry yang ditemukan pada rentang waktu yang dipilih.');
             $sheet->mergeCells('A8:AB8');
-            $sheet->getStyle('A8')->getFont()->setItalic(true)->setColor(new \PhpOffice\PhpSpreadsheet\Style\Color('FF64748B'));
+            $sheet->getStyle('A8')->getFont()->setItalic(true)->setColor(new Color('FF64748B'));
             $sheet->getStyle('A8')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
             $sheet->getRowDimension(8)->setRowHeight(26);
+
             return;
         }
 
@@ -227,7 +229,7 @@ class PowerMeterReportService
                 $item->pf_r !== null ? (float) $item->pf_r : null,
                 $item->pf_s !== null ? (float) $item->pf_s : null,
                 $item->pf_t !== null ? (float) $item->pf_t : null,
-                $item->pf_total !== null ? (float) $item->pf_total : null,
+                $item->getAveragePf(),
                 $item->freq !== null ? (float) $item->freq : null,
             ];
         }
@@ -242,11 +244,12 @@ class PowerMeterReportService
         $sheet->getStyle("F8:K{$lastRow}")->getNumberFormat()->setFormatCode('#,##0.0');
         $sheet->getStyle("L8:S{$lastRow}")->getNumberFormat()->setFormatCode('#,##0.00');
         $sheet->getStyle("T8:W{$lastRow}")->getNumberFormat()->setFormatCode('#,##00.00');
-        $sheet->getStyle("X8:AA{$lastRow}")->getNumberFormat()->setFormatCode('#,##0.000');
+        $sheet->getStyle("X8:Z{$lastRow}")->getNumberFormat()->setFormatCode('#,##0.000');
+        $sheet->getStyle("AA8:AA{$lastRow}")->getNumberFormat()->setFormatCode('#,##0.00');
         $sheet->getStyle("AB8:AB{$lastRow}")->getNumberFormat()->setFormatCode('#,##0.00');
 
-        $sheet->getStyle("A6:AB7")->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN)->getColor()->setARGB('FFE2E8F0');
-        $sheet->getStyle("A7:AB7")->getBorders()->getBottom()->setBorderStyle(Border::BORDER_MEDIUM)->getColor()->setARGB('FF0F172A');
+        $sheet->getStyle('A6:AB7')->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN)->getColor()->setARGB('FFE2E8F0');
+        $sheet->getStyle('A7:AB7')->getBorders()->getBottom()->setBorderStyle(Border::BORDER_MEDIUM)->getColor()->setARGB('FF0F172A');
 
         $sheet->freezePane('A8');
     }
@@ -303,7 +306,7 @@ class PowerMeterReportService
                             $item->pf_r,
                             $item->pf_s,
                             $item->pf_t,
-                            $item->pf_total,
+                            ($avgPf = $item->getAveragePf()) !== null ? number_format((float) $avgPf, 2, '.', '') : null,
                             $item->freq,
                         ], ',', '"', '\\');
                     }
@@ -347,6 +350,7 @@ class PowerMeterReportService
             if ($data->isEmpty()) {
                 return null;
             }
+
             return [
                 'total_records' => $data->count(),
                 'avg_v_r' => round($data->avg('v_r'), 1),
@@ -355,7 +359,7 @@ class PowerMeterReportService
                 'max_kw_total' => round($data->max('kw_total'), 2),
                 'avg_kw_total' => round($data->avg('kw_total'), 2),
                 'sum_kw_total' => round($data->sum('kw_total'), 2),
-                'avg_pf' => round($data->avg('pf_total'), 3),
+                'avg_pf' => round($data->avg(fn ($item) => $item->getAveragePf()) ?? 0, 2),
                 'avg_freq' => round($data->avg('freq'), 2),
                 'first_time' => $data->first()?->recorded_at,
                 'last_time' => $data->last()?->recorded_at,
@@ -370,6 +374,7 @@ class PowerMeterReportService
 
             return $data->groupBy(function ($item) {
                 $rec = $item->recorded_at;
+
                 return ($rec instanceof \DateTimeInterface) ? $rec->format('Y-m-d') : Carbon::parse($rec)->format('Y-m-d');
             })->map(function ($dayItems, $date) {
                 return [
@@ -380,7 +385,7 @@ class PowerMeterReportService
                     'avg_kw' => round($dayItems->avg('kw_total') ?? 0, 2),
                     'max_kw' => round($dayItems->max('kw_total') ?? 0, 2),
                     'sum_kw' => round($dayItems->sum('kw_total') ?? 0, 2),
-                    'avg_pf' => round($dayItems->avg('pf_total') ?? 0, 3),
+                    'avg_pf' => round($dayItems->avg(fn ($item) => $item->getAveragePf()) ?? 0, 2),
                 ];
             })->values();
         };
@@ -406,7 +411,7 @@ class PowerMeterReportService
             'startDate' => $startDate,
             'endDate' => $endDate,
             'periodText' => $periodText,
-            'printedAt' => Carbon::now()->format('d/m/Y H:i:s') . ' WIB',
+            'printedAt' => Carbon::now()->format('d/m/Y H:i:s').' WIB',
             'acData' => $acTableData,
             'lvmdpData' => $lvmdpTableData,
             'acTotalCount' => $acTotalCount,

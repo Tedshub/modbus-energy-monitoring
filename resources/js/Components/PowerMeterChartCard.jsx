@@ -47,7 +47,7 @@ const METRIC_CONFIGS = {
     pf: {
         label: 'Power Factor',
         unit: '',
-        decimals: 3,
+        decimals: 2,
         description: 'Faktor daya rata-rata (Cos φ)',
     },
 };
@@ -91,7 +91,7 @@ export default function PowerMeterChartCard({
             case 'current':
                 return summary?.avg_current?.toFixed(2) ?? '—';
             case 'pf':
-                return summary?.avg_pf?.toFixed(3) ?? '—';
+                return summary?.avg_pf?.toFixed(2) ?? '—';
             case 'kw':
             default:
                 return summary?.avg_kw?.toFixed(3) ?? '—';
@@ -327,7 +327,7 @@ export default function PowerMeterChartCard({
                         Power Factor Rata-Rata
                     </div>
                     <div className="mt-0.5 text-base font-extrabold text-slate-800">
-                        {summary?.avg_pf?.toFixed(3) ?? '—'}
+                        {summary?.avg_pf?.toFixed(2) ?? '—'}
                     </div>
                     <div className={`mt-0.5 text-[10px] font-semibold truncate flex items-center gap-1 ${summary?.avg_pf >= 0.85 ? 'text-emerald-600' : 'text-amber-600'}`}>
                         {summary?.avg_pf >= 0.85 ? (

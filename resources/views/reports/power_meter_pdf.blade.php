@@ -266,7 +266,7 @@
                     <td class="kpi-card" style="width: 20%;">
                         <div class="kpi-title">Power Factor (Cos φ)</div>
                         <div class="kpi-val" style="color: #0d9488;">
-                            {{ $acStats['avg_pf'] }}
+                            {{ $formatNum($acStats['avg_pf'], 2) }}
                         </div>
                     </td>
                     <td class="kpi-card" style="width: 20%;">
@@ -303,7 +303,7 @@
                             <td>{{ $formatNum($day['avg_a'], 1) }} A</td>
                             <td class="font-bold">{{ $formatNum($day['avg_kw'], 2) }} kW</td>
                             <td>{{ $formatNum($day['max_kw'], 2) }} kW</td>
-                            <td class="text-center">{{ $formatNum($day['avg_pf'], 3) }}</td>
+                            <td class="text-center">{{ $formatNum($day['avg_pf'], 2) }}</td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -363,7 +363,7 @@
                         <td class="font-bold" style="background-color: #ecfdf5;">{{ $formatNum($row->kw_total, 2) }}</td>
                         <td>{{ $formatNum($row->kva_total, 2) }}</td>
                         <td>{{ $formatKvar($row->kvar_total) }}</td>
-                        <td>{{ $formatNum($row->pf_total, 3) }}</td>
+                        <td>{{ $formatNum($row->getAveragePf(), 2) }}</td>
                         <td>{{ $formatNum($row->freq, 2) }}</td>
                     </tr>
                 @empty
@@ -412,7 +412,7 @@
                     <td class="kpi-card" style="width: 20%;">
                         <div class="kpi-title">Power Factor (Cos φ)</div>
                         <div class="kpi-val" style="color: #0d9488;">
-                            {{ $lvmdpStats['avg_pf'] }}
+                            {{ $formatNum($lvmdpStats['avg_pf'], 2) }}
                         </div>
                     </td>
                     <td class="kpi-card" style="width: 20%;">
@@ -449,7 +449,7 @@
                             <td>{{ $formatNum($day['avg_a'], 1) }} A</td>
                             <td class="font-bold">{{ $formatNum($day['avg_kw'], 2) }} kW</td>
                             <td>{{ $formatNum($day['max_kw'], 2) }} kW</td>
-                            <td class="text-center">{{ $formatNum($day['avg_pf'], 3) }}</td>
+                            <td class="text-center">{{ $formatNum($day['avg_pf'], 2) }}</td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -509,7 +509,7 @@
                         <td class="font-bold" style="background-color: #ecfdf5;">{{ $formatNum($row->kw_total, 2) }}</td>
                         <td>{{ $formatNum($row->kva_total, 2) }}</td>
                         <td>{{ $formatKvar($row->kvar_total) }}</td>
-                        <td>{{ $formatNum($row->pf_total, 3) }}</td>
+                        <td>{{ $formatNum($row->getAveragePf(), 2) }}</td>
                         <td>{{ $formatNum($row->freq, 2) }}</td>
                     </tr>
                 @empty

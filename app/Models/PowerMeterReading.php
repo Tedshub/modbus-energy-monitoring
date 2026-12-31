@@ -92,6 +92,23 @@ class PowerMeterReading extends Model
     }
 
     /**
+     * Calculate average Power Factor from the 3 phases (PF_R, PF_S, PF_T).
+     */
+    public function getAveragePf(): ?float
+    {
+        $phases = array_values(array_filter(
+            [$this->pf_r, $this->pf_s, $this->pf_t],
+            fn ($v) => $v !== null && $v !== ''
+        ));
+
+        if (count($phases) === 0) {
+            return $this->pf_total !== null ? (float) $this->pf_total : null;
+        }
+
+        return array_sum(array_map('floatval', $phases)) / count($phases);
+    }
+
+    /**
      * Prepare a date for array / JSON serialization.
      */
     protected function serializeDate(\DateTimeInterface $date): string

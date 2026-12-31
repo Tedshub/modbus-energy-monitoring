@@ -316,7 +316,7 @@ export default function Dashboard() {
                                 <span className="text-sm font-semibold text-slate-500">titik</span>
                             </div>
                             <div className="mt-1 text-xs text-emerald-700 font-medium">
-                                Cos φ Panel A: {lvmdpPanel?.summary?.avg_pf?.toFixed(3) || '—'} &bull; Panel B: {acPanel?.summary?.avg_pf?.toFixed(3) || '—'}
+                                Cos φ Panel A: {lvmdpPanel?.summary?.avg_pf?.toFixed(2) || '—'} &bull; Panel B: {acPanel?.summary?.avg_pf?.toFixed(2) || '—'}
                             </div>
                         </div>
                     </div>
@@ -454,7 +454,7 @@ export default function Dashboard() {
                                             {lvmdpPanel?.summary?.avg_current?.toFixed(2) || '—'} A
                                         </td>
                                         <td className="px-4 py-4">
-                                            {lvmdpPanel?.summary?.avg_pf?.toFixed(3) || '—'}
+                                            {lvmdpPanel?.summary?.avg_pf?.toFixed(2) || '—'}
                                         </td>
                                         <td className="px-6 py-4 text-slate-500">
                                             {lvmdpPanel?.summary?.total_readings || 0} baris
@@ -488,7 +488,7 @@ export default function Dashboard() {
                                             {acPanel?.summary?.avg_current?.toFixed(2) || '—'} A
                                         </td>
                                         <td className="px-4 py-4">
-                                            {acPanel?.summary?.avg_pf?.toFixed(3) || '—'}
+                                            {acPanel?.summary?.avg_pf?.toFixed(2) || '—'}
                                         </td>
                                         <td className="px-6 py-4 text-slate-500">
                                             {acPanel?.summary?.total_readings || 0} baris

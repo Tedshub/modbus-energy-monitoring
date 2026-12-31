@@ -805,7 +805,7 @@ export default function KwhMonth({
                                         <div className="rounded-lg bg-white p-2 border border-slate-100 shadow-2xs">
                                             <span className="text-[10px] text-slate-400 uppercase">Power Factor (PF)</span>
                                             <div className="mt-1 text-sm font-bold text-slate-800">
-                                                {fmtNum(selectedMonthModal.avg_pf, 3)}
+                                                {fmtNum(selectedMonthModal.avg_pf, 2)}
                                             </div>
                                         </div>
                                     </div>
